@@ -14,12 +14,14 @@ interface Props {
   onSelectTopic: (id: string) => void;
   onNewTopic: () => void;
   onSettings: () => void;
+  /** The Cognate logo: back to the home (topic picker) screen. */
+  onHome: () => void;
   /** Toggle the growth preview (test mode). Hidden when undefined. */
   onPreview?: () => void;
   previewing?: boolean;
 }
 
-export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onSettings, onPreview, previewing = false }: Props) {
+export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onSettings, onHome, onPreview, previewing = false }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -38,10 +40,10 @@ export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onN
 
   return (
     <header className="header">
-      <div className="header__brand">
+      <button type="button" className="header__brand" onClick={onHome} aria-label="Cognate home">
         <DeerFaceIcon size={36} />
         <span className="header__name">Cognate</span>
-      </div>
+      </button>
 
       <div className="header__right">
         {onPreview && (

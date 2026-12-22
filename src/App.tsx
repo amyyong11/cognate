@@ -23,6 +23,8 @@ const grewInto = (s: GrowthStage) => {
   return `Rosy grew into ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`;
 };
 
+const SESSION_TOPICS_KEY = 'cognate.sessionTopics';
+
 export default function App() {
   const [save, setSave] = useState<SaveFile>(loadSave);
   const saveRef = useRef(save);
@@ -33,6 +35,17 @@ export default function App() {
   const topic = entry?.topic ?? null;
   const progress = entry?.progress ?? null;
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Topics made in this session (this browser tab). The nav menu lists only these, plus
+  // whatever is open, so old saved topics don't pile up. sessionStorage clears with the tab.
+  const [sessionTopics, setSessionTopics] = useState<string[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(SESSION_TOPICS_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => sessionStorage.setItem(SESSION_TOPICS_KEY, JSON.stringify(sessionTopics)), [sessionTopics]);
 
   const [phase, setPhase] = useState<Phase>('pick');
   const [hand, setHand] = useState<Card[] | null>(null); // null = still being written ("Shuffling…")
@@ -215,10 +228,12 @@ export default function App() {
 
   const createTopic = (t: Topic) => {
     setSave((s) => ({ ...s, activeTopicId: t.id, topics: { ...s.topics, [t.id]: { topic: t, progress: newProgress(t) } } }));
+    setSessionTopics((ids) => (ids.includes(t.id) ? ids : [...ids, t.id]));
     setPickerOpen(false);
   };
 
   const topicsMenu = Object.values(save.topics)
+    .filter(({ topic: t }) => sessionTopics.includes(t.id) || t.id === save.activeTopicId)
     .sort((a, b) => a.topic.createdAt - b.topic.createdAt)
     .map(({ topic: t }) => ({ id: t.id, title: t.title, fromNotes: !!t.sourceText }));
 
@@ -232,6 +247,10 @@ export default function App() {
         setSave((s) => ({ ...s, activeTopicId: id }));
       }}
       onNewTopic={() => setPickerOpen(true)}
+      onHome={() => {
+        if (preview) previewExit();
+        setPickerOpen(true);
+      }}
       onSettings={() => {}}
       onPreview={topic && !pickerOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
       previewing={!!preview}
@@ -242,7 +261,7 @@ export default function App() {
     return (
       <div className="app">
         {header}
-        <TopicPicker onCreated={createTopic} onCancel={topic ? () => setPickerOpen(false) : undefined} />
+        <TopicPicker onCreated={createTopic} />
       </div>
     );
   }
