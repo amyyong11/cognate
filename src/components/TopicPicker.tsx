@@ -6,7 +6,7 @@ import { makeTopicId } from '../state/store';
 import { PageIcon } from './icons';
 
 const MAX_CHARS = 30000;
-const SUGGESTIONS = ['Cognitive psychology', 'Photosynthesis', 'Fractions', "Newton's laws of motion", 'Supply and demand'];
+const SUGGESTIONS = ['Algorithms', 'Photosynthesis', 'Fractions', "Newton's laws of motion", 'Supply and demand'];
 const LEVELS: { id: StudentLevel; label: string }[] = [
   { id: 'middle', label: 'Middle school' },
   { id: 'high', label: 'High school' },
@@ -127,7 +127,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
               value={topicText}
               maxLength={200}
               autoFocus
-              placeholder="e.g. photosynthesis, fractions, the water cycle, cognitive psychology"
+              placeholder="e.g. algorithms, photosynthesis, fractions, the water cycle"
               onChange={(e) => setTopicText(e.target.value)}
             />
             <div className="chips" aria-label="Suggestions">

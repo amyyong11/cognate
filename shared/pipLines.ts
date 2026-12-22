@@ -4,10 +4,13 @@ import type { ReplyRequest } from './types';
 
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-/** "Maya reread her notes…" → "Maya" (first capitalised word), else "that". */
+/** "Kai's shop app is slow…" → "Kai": first capitalised word that looks like a name, else "that". */
+const NOT_NAMES = new Set(
+  'The A An In On When Your You My Two Three Four Five Each Every This That Some After Before If Mr Ms Mrs Dr'.split(' '),
+);
 function anchorName(anchor: string): string {
-  const m = anchor.match(/\b([A-Z][a-z]+)\b/);
-  return m && !['The', 'A', 'An', 'In', 'On', 'When', 'Your', 'You', 'My'].includes(m[1]) ? m[1] : 'that';
+  for (const m of anchor.matchAll(/\b([A-Z][a-z]+)\b/g)) if (!NOT_NAMES.has(m[1])) return m[1];
+  return 'that';
 }
 
 export function templatePipLine(req: Pick<ReplyRequest, 'move' | 'card' | 'targetKeyPoint' | 'coveredLabels' | 'missingLabels'>): string {

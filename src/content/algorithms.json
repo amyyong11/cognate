@@ -1,0 +1,270 @@
+{
+  "title": "Algorithms",
+  "level": "high",
+  "concepts": [
+    {
+      "id": "algorithm",
+      "name": "Algorithm",
+      "summary": "An algorithm is a finite list of precise, unambiguous steps that turns an input into an output to solve a problem, like a recipe. Because every step is exact, anyone (or any computer) following it gets the same result; a computer program is one way of writing an algorithm down.",
+      "prerequisites": [],
+      "misconceptions": [
+        "An algorithm is the same thing as a computer program",
+        "Any list of vague instructions counts as an algorithm"
+      ]
+    },
+    {
+      "id": "linear-search",
+      "name": "Linear search",
+      "summary": "Linear search finds an item by checking each element one at a time from the start until it finds a match or reaches the end. It works on any list, sorted or not, but in the worst case it must look at every element, so the work grows in direct proportion to the size of the list.",
+      "prerequisites": [
+        "algorithm"
+      ],
+      "misconceptions": [
+        "Linear search only works on sorted lists",
+        "Linear search is always too slow to be useful, even for small lists"
+      ]
+    },
+    {
+      "id": "sorting",
+      "name": "Sorting",
+      "summary": "Sorting puts items into an order, such as smallest to largest. Simple methods like selection sort repeatedly scan for the smallest remaining item, while faster methods like merge sort split the list, sort the parts and merge them; different algorithms can reach the same sorted result with very different amounts of work.",
+      "prerequisites": [
+        "algorithm"
+      ],
+      "misconceptions": [
+        "All sorting algorithms take about the same amount of time",
+        "Sorting is only useful to make a list look tidy"
+      ]
+    },
+    {
+      "id": "binary-search",
+      "name": "Binary search",
+      "summary": "Binary search finds an item in a sorted list by checking the middle element and discarding the half that cannot contain the target, then repeating on the remaining half. Because the search space halves at every step, it needs only about log2(n) checks (about 20 for a million items), but it only works when the data is sorted.",
+      "prerequisites": [
+        "linear-search",
+        "sorting"
+      ],
+      "misconceptions": [
+        "Binary search works on unsorted lists too",
+        "Binary search is only about twice as fast as linear search"
+      ]
+    },
+    {
+      "id": "big-o",
+      "name": "Big-O and efficiency",
+      "summary": "Time complexity describes how an algorithm's work grows as the input grows, written in Big-O notation, e.g. O(n) for linear search and O(log n) for binary search. It ignores constant factors and the particular computer and focuses on the growth rate, so it predicts which algorithm will scale better to large inputs.",
+      "prerequisites": [
+        "linear-search"
+      ],
+      "misconceptions": [
+        "Big-O tells you exactly how many seconds a program takes",
+        "An O(n) algorithm is always faster than an O(n²) one, even on tiny inputs"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "al-recall-algorithm",
+      "conceptId": "algorithm",
+      "level": "recall",
+      "prompt": "What is an algorithm?",
+      "goal": "State what an algorithm is: a finite set of precise steps that turns an input into an output.",
+      "anchor": "Nia wrote sandwich instructions for her little brother, and when a step said \"put peanut butter on the bread\" he set the whole jar on the loaf.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "what an algorithm is",
+          "detail": "A step-by-step procedure that takes an input and produces an output to solve a problem."
+        },
+        {
+          "id": "kp2",
+          "label": "what the steps must be like",
+          "detail": "Precise and unambiguous, so anyone following them does exactly the same thing."
+        },
+        {
+          "id": "kp3",
+          "label": "how it ends",
+          "detail": "It is finite: it finishes after a limited number of steps with a result."
+        }
+      ],
+      "pipOpening": "Nia's brother followed her sandwich steps and put the whole jar on the bread! People say her steps weren't a good algorithm. What's an algorithm?"
+    },
+    {
+      "id": "al-recall-linear",
+      "conceptId": "linear-search",
+      "level": "recall",
+      "prompt": "What is linear search?",
+      "goal": "State what linear search does: check items one by one until the target is found or the list ends.",
+      "anchor": "Omar needs to find his friend's name on a messy, unsorted list of 200 students signed up for the school trip.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "how Omar checks the list",
+          "detail": "Look at each name one at a time, in order from the start."
+        },
+        {
+          "id": "kp2",
+          "label": "when Omar can stop",
+          "detail": "When he finds the name, or after checking every name without finding it."
+        }
+      ],
+      "pipOpening": "Omar has a messy list of 200 names and has to find his friend on it. How would he do that?"
+    },
+    {
+      "id": "al-explain-binary",
+      "conceptId": "binary-search",
+      "level": "explain",
+      "prompt": "Why does guessing the middle find a number so fast, and why must things be in order?",
+      "goal": "Explain how halving the search space makes binary search fast, and why it requires sorted data.",
+      "anchor": "Lena plays guess-my-number from 1 to 100, and her friend only answers \"higher\" or \"lower\".",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "what Lena should guess first",
+          "detail": "The middle (50), so either answer rules out half the numbers."
+        },
+        {
+          "id": "kp2",
+          "label": "why each guess helps so much",
+          "detail": "Each higher/lower answer throws away half of what's left, so the range shrinks very fast: about 7 guesses for 100."
+        },
+        {
+          "id": "kp3",
+          "label": "why order matters",
+          "detail": "Higher/lower only tells you which half to drop because the numbers are in order; with unsorted items you can't rule out a half."
+        }
+      ],
+      "pipOpening": "Lena guesses my secret number from 1 to 100, and I only say higher or lower. Why does she always win so fast?"
+    },
+    {
+      "id": "al-explain-sorting",
+      "conceptId": "sorting",
+      "level": "explain",
+      "prompt": "Why can two ways of sorting the same papers take very different amounts of time?",
+      "goal": "Explain why different sorting algorithms do very different amounts of work for the same result.",
+      "anchor": "Two teachers sort 30 test papers by score. Mr. Lee scans the whole pile for the lowest score each time; Ms. Ruiz splits the pile, sorts small piles, then merges them.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "what Mr. Lee keeps doing",
+          "detail": "He rescans all the remaining papers to find the lowest each time (selection sort), looking at the same papers again and again."
+        },
+        {
+          "id": "kp2",
+          "label": "what Ms. Ruiz does differently",
+          "detail": "She splits into small piles, sorts those, then merges sorted piles (merge sort), which takes far fewer comparisons."
+        },
+        {
+          "id": "kp3",
+          "label": "why the gap grows with more papers",
+          "detail": "Rescanning grows roughly with n² while split-and-merge grows about n log n, so the difference becomes huge for big piles."
+        }
+      ],
+      "pipOpening": "Two teachers sorted the same test papers, and Ms. Ruiz finished way before Mr. Lee. How, if they got the same order?"
+    },
+    {
+      "id": "al-connect-search",
+      "conceptId": "binary-search",
+      "level": "connect",
+      "prompt": "How do linear search and binary search compare on a list of a million books?",
+      "goal": "Relate linear and binary search: how many checks each needs and what binary search requires.",
+      "anchor": "A library app has to find one title among 1,000,000 books.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "how many checks linear search might need",
+          "detail": "Up to every title: a million checks in the worst case."
+        },
+        {
+          "id": "kp2",
+          "label": "how many checks binary search needs",
+          "detail": "About 20, because it halves the list each step (log2 of a million)."
+        },
+        {
+          "id": "kp3",
+          "label": "what binary search needs first",
+          "detail": "The titles must be sorted, e.g. alphabetically; otherwise only linear search works."
+        }
+      ],
+      "pipOpening": "A library app has a MILLION book titles. Does it matter how it looks for the one I want?"
+    },
+    {
+      "id": "al-connect-bigo",
+      "conceptId": "big-o",
+      "level": "connect",
+      "prompt": "How does Big-O help you choose a search method when a list grows huge?",
+      "goal": "Connect Big-O growth rates to choosing between linear and binary search as input grows.",
+      "anchor": "A game's leaderboard grows from 100 players to 10 million players.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "what Big-O describes",
+          "detail": "How the amount of work grows as the input gets bigger, not the exact time."
+        },
+        {
+          "id": "kp2",
+          "label": "how linear and binary search grow",
+          "detail": "Linear search is O(n): up to 10 million checks; binary search is O(log n): about 24 checks."
+        },
+        {
+          "id": "kp3",
+          "label": "why it matters as the list grows",
+          "detail": "With small lists the difference barely shows; at large sizes the slower-growing algorithm wins by a huge margin."
+        }
+      ],
+      "pipOpening": "The game leaderboard went from 100 players to 10 MILLION. Will finding one player get 100,000 times slower?"
+    },
+    {
+      "id": "al-apply-shop",
+      "conceptId": "sorting",
+      "level": "apply",
+      "prompt": "A shop app checks all 50,000 products one by one on every search. What should change?",
+      "goal": "Apply sorting plus binary search to speed up repeated lookups, and justify the trade-off.",
+      "anchor": "Kai's shop app is slow: every search checks all 50,000 products one by one, thousands of times a day.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "why it's slow now",
+          "detail": "Each search is a linear search that may check every product: O(n) per request."
+        },
+        {
+          "id": "kp2",
+          "label": "what Kai should do instead",
+          "detail": "Sort the products once (e.g. by name or ID), then use binary search for each lookup."
+        },
+        {
+          "id": "kp3",
+          "label": "why that's worth it",
+          "detail": "Sorting costs time once, but each search drops to about 16 checks (log2 of 50,000), and that saving repeats on every request."
+        }
+      ],
+      "pipOpening": "Kai's shop app checks all 50,000 products one by one whenever someone searches, and it's sooo slow. What should he change?"
+    },
+    {
+      "id": "al-apply-robot",
+      "conceptId": "algorithm",
+      "level": "apply",
+      "prompt": "How would you tell a robot, step by step, to find the tallest student in a line?",
+      "goal": "Write a precise, finite algorithm (track the maximum so far) and explain why each step is needed.",
+      "anchor": "A robot must find the tallest student in a line of 25, but it only follows instructions exactly as written.",
+      "keyPoints": [
+        {
+          "id": "kp1",
+          "label": "how the robot keeps track",
+          "detail": "Remember the tallest student seen so far, starting with the first one."
+        },
+        {
+          "id": "kp2",
+          "label": "what it does at each student",
+          "detail": "Compare the next student with the tallest so far; if taller, remember them instead."
+        },
+        {
+          "id": "kp3",
+          "label": "when it's done",
+          "detail": "After the last student, the one remembered is the tallest, and the steps stop."
+        }
+      ],
+      "pipOpening": "A robot has to find the tallest kid in a line of 25, but it does EXACTLY what you say. What should we tell it?"
+    }
+  ]
+}

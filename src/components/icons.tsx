@@ -1,5 +1,5 @@
 // Inline SVG icons (no emoji in the UI).
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 const base = (size: number, rest: SVGProps<SVGSVGElement>) => ({
@@ -86,26 +86,29 @@ export function SendIcon({ size = 18, ...rest }: P) {
   );
 }
 
-/** Card-back emblem: gold-ringed "?" with a two-leaf sprout on top. */
+/** Card-back emblem: gold-ringed "?" with a two-leaf sprout on top, in shiny gradient gold. */
 export function CardEmblem({ size = 72, ...rest }: P) {
+  const id = useId().replace(/:/g, '');
+  const gold = `url(#g${id})`;
   return (
     <svg viewBox="0 0 80 92" {...base(size, rest)} width={size} height={(size * 92) / 80}>
+      <defs>
+        <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff3c4" />
+          <stop offset="0.3" stopColor="#f3d77e" />
+          <stop offset="0.5" stopColor="#c99a2e" />
+          <stop offset="0.7" stopColor="#f8de86" />
+          <stop offset="1" stopColor="#b08619" />
+        </linearGradient>
+      </defs>
       {/* sprout */}
-      <path d="M40 22 V12" stroke="var(--gold-hi)" strokeWidth="3" strokeLinecap="round" />
-      <path d="M40 13 C33 13 28 9 27 3 C34 3 39 7 40 13 Z" fill="var(--gold-hi)" />
-      <path d="M40 11 C46 11 51 7 52 1 C45 1 41 5 40 11 Z" fill="var(--gold-hi)" />
+      <path d="M40 22 V12" stroke={gold} strokeWidth="3" strokeLinecap="round" />
+      <path d="M40 13 C33 13 28 9 27 3 C34 3 39 7 40 13 Z" fill={gold} />
+      <path d="M40 11 C46 11 51 7 52 1 C45 1 41 5 40 11 Z" fill={gold} />
       {/* ring */}
-      <circle cx="40" cy="56" r="32" fill="var(--choc-deep)" stroke="var(--gold-hi)" strokeWidth="5" />
+      <circle cx="40" cy="56" r="32" fill="var(--choc-deep)" stroke={gold} strokeWidth="5" />
       <circle cx="40" cy="56" r="25" fill="none" stroke="var(--gold)" strokeWidth="1.5" strokeDasharray="3 4" />
-      <text
-        x="40"
-        y="69"
-        textAnchor="middle"
-        fontFamily="Fredoka, sans-serif"
-        fontWeight="700"
-        fontSize="38"
-        fill="var(--gold-hi)"
-      >
+      <text x="40" y="69" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="38" fill={gold}>
         ?
       </text>
     </svg>

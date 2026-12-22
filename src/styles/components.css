@@ -87,7 +87,7 @@
   background: var(--cream-2);
   border: var(--border-w) solid var(--gold);
   border-radius: var(--r-md);
-  box-shadow: 0 6px 0 var(--cream-shadow), 0 12px 24px rgb(0 0 0 / 0.3);
+  box-shadow: var(--rim), 0 6px 0 var(--cream-shadow), 0 12px 24px rgb(0 0 0 / 0.3);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -269,7 +269,7 @@
   font-family: var(--font-head);
   font-size: 0.8rem;
   color: var(--text-2);
-  box-shadow: 0 3px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 3px 0 var(--cream-shadow);
 }
 
 .stage-pill li + li::before {
@@ -310,7 +310,7 @@
   border: 3px solid var(--gold);
   border-radius: 999px;
   font-family: var(--font-head);
-  box-shadow: 0 3px 0 var(--emerald-shadow);
+  box-shadow: var(--rim), 0 3px 0 var(--emerald-shadow);
 }
 
 .scene__side {
@@ -343,7 +343,7 @@
   background: var(--cream-2);
   border: var(--border-w) solid var(--gold);
   border-radius: var(--r-lg);
-  box-shadow: 0 5px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 5px 0 var(--cream-shadow);
 }
 
 .speech::before {
@@ -437,7 +437,7 @@
   background:
     radial-gradient(circle at 50% 45%, rgb(243 215 126 / 0.14), transparent 60%),
     var(--choc);
-  box-shadow: 0 5px 0 var(--choc-deep);
+  box-shadow: var(--rim), 0 5px 0 var(--choc-deep);
   padding: 7px;
 }
 
@@ -453,7 +453,7 @@
   transform: rotateY(180deg);
   background: var(--lvl);
   color: #fff;
-  box-shadow: 0 0 18px rgb(243 215 126 / 0.55), 0 5px 0 rgb(0 0 0 / 0.25);
+  box-shadow: var(--rim), 0 0 18px rgb(243 215 126 / 0.55), 0 5px 0 rgb(0 0 0 / 0.25);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -558,7 +558,7 @@
   color: var(--gold-hi);
   border: var(--border-w) solid var(--gold);
   border-radius: 999px;
-  box-shadow: 0 5px 0 var(--emerald-shadow), 0 0 24px rgb(243 215 126 / 0.6);
+  box-shadow: var(--rim), 0 5px 0 var(--emerald-shadow), 0 0 24px rgb(243 215 126 / 0.6);
   font-family: var(--font-head);
   font-size: 1.2rem;
   white-space: nowrap;
@@ -640,7 +640,7 @@
   background: var(--cream-2);
   border: var(--border-w) solid var(--gold);
   border-radius: var(--r-lg);
-  box-shadow: 0 5px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 5px 0 var(--cream-shadow);
   overflow: hidden;
 }
 
@@ -1121,4 +1121,76 @@
   .card--placeholder {
     animation: none;
   }
+}
+
+/* ================= Shiny gold trim =================
+   A border can't take a gradient and keep its rounded corners, so each trimmed
+   element paints its fill on the padding box and the gold gradient on the border
+   box, behind a transparent border. Keep fills in sync with the rules above. */
+.panel,
+.btn,
+.round-btn,
+.topic-menu__list,
+.stage-pill,
+.scene__nametag,
+.speech,
+.card-face--back,
+.card-face--front,
+.chat,
+.bubble--student,
+.evolve-banner,
+.level-opt.is-active {
+  border-color: transparent;
+  background-origin: border-box;
+}
+
+.panel { background: linear-gradient(var(--cream), var(--cream)) padding-box, var(--gold-grad) border-box; }
+.scene.panel { background: linear-gradient(var(--sky), var(--sky)) padding-box, var(--gold-grad) border-box; }
+.btn--primary { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
+.btn--cream,
+.round-btn,
+.topic-menu__list,
+.stage-pill,
+.speech,
+.chat { background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box; }
+.scene__nametag,
+.evolve-banner,
+.level-opt.is-active { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
+.bubble--student { background: linear-gradient(var(--choc), var(--choc)) padding-box, var(--gold-grad) border-box; }
+.card-face--front { background: linear-gradient(var(--lvl), var(--lvl)) padding-box, var(--gold-grad) border-box; }
+.card-face--back {
+  background:
+    radial-gradient(circle at 50% 45%, rgb(243 215 126 / 0.14), transparent 60%) padding-box,
+    linear-gradient(var(--choc), var(--choc)) padding-box,
+    var(--gold-grad) border-box;
+}
+
+/* Straight edges: border-image is fine where there are no rounded corners. */
+.header { border-image: var(--gold-grad-h) 1; }
+.chat__card { border-image: var(--gold-grad-h) 1; }
+.speech::before { border-color: #c99a2e; } /* the little tail: a mid-tone of the gradient */
+
+/* The scene and chat have contents right up to the edge, which would cover an
+   inset shadow, so their inner rim is drawn on top. */
+.chat { position: relative; }
+.scene::after,
+.chat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: calc(var(--r-xl) - var(--border-w));
+  box-shadow: var(--rim-in);
+  pointer-events: none;
+}
+.chat::after { border-radius: calc(var(--r-lg) - var(--border-w)); }
+
+/* Gold wordmark */
+.header__name {
+  background: linear-gradient(180deg, #fff3c4 0%, #f3d77e 38%, #d4af37 55%, #b08619 78%, #f3d77e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 0 var(--choc-deep));
 }

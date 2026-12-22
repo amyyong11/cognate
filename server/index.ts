@@ -1,7 +1,7 @@
 // Cognate API server. Holds the Anthropic key; the browser only ever talks to /api/*.
 import 'dotenv/config';
 import express from 'express';
-import cogpsych from '../src/content/cogpsych.json';
+import bundled from '../src/content/algorithms.json';
 import type { Concept, HandCard, HandResponse, TopicResponse } from '../shared/types';
 import { templatePipLine } from '../shared/pipLines';
 import { callJSON, FAST_MODEL, MODEL } from './llm';
@@ -40,21 +40,22 @@ app.get('/api/health', (_req, res) => {
 });
 
 // ---------- Topic setup ----------
-const isCogPsych = (t?: string) => !!t && /^\s*cognitive\s+psych(ology)?\s*$/i.test(t);
+/** The bundled example topic (instant, works offline). */
+const isBundledTopic = (t?: string) => !!t && /^\s*algorithms?\s*$/i.test(t);
 
 app.post('/api/topic', async (req, res) => {
   const body = parseTopicRequest(req.body);
   if (!body) return res.status(400).json({ error: 'Please type a topic or paste some notes (up to 30,000 characters).' });
 
   // The bundled example topic is instant and works offline.
-  if (isCogPsych(body.topic) && !body.sourceText && (MOCK || body.level === 'high')) {
+  if (isBundledTopic(body.topic) && !body.sourceText && (MOCK || body.level === 'high')) {
     await sleep(600);
-    const out: TopicResponse = { status: 'ok', title: cogpsych.title, concepts: cogpsych.concepts as Concept[] };
+    const out: TopicResponse = { status: 'ok', title: bundled.title, concepts: bundled.concepts as Concept[] };
     return res.json(out);
   }
   if (MOCK) {
     return res.status(503).json({
-      error: 'Mock mode only knows "Cognitive psychology". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Pip anything.',
+      error: 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Pip anything.',
     });
   }
   try {
@@ -125,7 +126,7 @@ app.post('/api/teach/reply', async (req, res) => {
 });
 
 // ---------- Writing a hand of cards ----------
-type BundledCard = (typeof cogpsych.cards)[number];
+type BundledCard = (typeof bundled.cards)[number];
 
 app.post('/api/hand', async (req, res) => {
   const body = parseHandRequest(req.body);
@@ -137,7 +138,7 @@ app.post('/api/hand', async (req, res) => {
       const used = new Set(body.learner.flatMap((l) => l.usedPrompts));
       const cards: HandResponse['cards'] = [];
       body.slots.forEach((s, slotIndex) => {
-        const c = (cogpsych.cards as BundledCard[]).find(
+        const c = (bundled.cards as BundledCard[]).find(
           (b) => b.conceptId === s.conceptId && b.level === s.level && !used.has(b.prompt),
         );
         if (c) {

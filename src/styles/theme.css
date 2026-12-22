@@ -2,6 +2,11 @@
 :root {
   /* Emerald */
   --emerald-bg: #093a2c;
+  /* Satin: broad soft folds at slightly different angles, over a gentle overall sheen */
+  --emerald-satin:
+    linear-gradient(112deg, transparent 4%, rgb(74 178 138 / 0.2) 15%, transparent 27%, rgb(1 22 15 / 0.38) 38%, transparent 50%, rgb(74 178 138 / 0.17) 63%, transparent 74%, rgb(1 22 15 / 0.34) 86%, transparent 98%),
+    linear-gradient(128deg, rgb(1 22 15 / 0.3) 0%, transparent 18%, rgb(120 214 176 / 0.1) 31%, transparent 44%, rgb(1 22 15 / 0.24) 58%, rgb(120 214 176 / 0.13) 76%, transparent 92%),
+    radial-gradient(120% 90% at 30% 10%, #11573f 0%, var(--emerald-bg) 70%);
   --emerald: #0f6b4f;
   --emerald-shadow: #06402f;
 
@@ -9,6 +14,24 @@
   --gold: #d4af37;
   --gold-hi: #f3d77e;
   --border-w: 4px;
+  /* Shiny metallic gold: bright highlights between deeper bands. Used for all trim. */
+  --gold-grad: linear-gradient(
+    135deg,
+    #fff3c4 0%,
+    #e0b53c 16%,
+    #a87f18 32%,
+    #f8de86 48%,
+    #c99a2e 63%,
+    #fff1b8 80%,
+    #b08619 100%
+  );
+  /* Same, running left → right, for straight edges (header, card strips). */
+  --gold-grad-h: linear-gradient(90deg, #b08619, #f8de86 20%, #c99a2e 40%, #fff3c4 55%, #d4af37 75%, #a87f18 100%);
+
+  /* Raised-rim shading for gold trim. Goes first in a box-shadow, before the drop shadow.
+     Outside: a thin dark outline. Inside: bright lip, dark seam, then the soft shadow the rim casts. */
+  --rim-in: inset 0 0 0 1px #ffeeb0, inset 0 0 0 2px rgb(110 76 10 / 0.75), inset 0 3px 4px 1px rgb(52 28 15 / 0.32);
+  --rim: 0 0 0 1px #8a6512, var(--rim-in);
 
   /* Chocolate */
   --choc: #4a2a18;

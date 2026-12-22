@@ -19,6 +19,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fixed to the window, so the sheen stays smooth and never tiles on long pages. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--emerald-satin);
+  pointer-events: none;
+}
+
 h1,
 h2,
 h3,
@@ -54,7 +64,7 @@ button:disabled {
   background: var(--cream);
   border: var(--border-w) solid var(--gold);
   border-radius: var(--r-xl);
-  box-shadow: var(--chunk) var(--cream-shadow), 0 10px 24px rgb(0 0 0 / 0.25);
+  box-shadow: var(--rim), var(--chunk) var(--cream-shadow), 0 10px 24px rgb(0 0 0 / 0.25);
 }
 
 .btn {
@@ -75,21 +85,21 @@ button:disabled {
 .btn--primary {
   background: var(--emerald);
   color: #fff;
-  box-shadow: 0 5px 0 var(--emerald-shadow);
+  box-shadow: var(--rim), 0 5px 0 var(--emerald-shadow);
 }
 
 .btn--primary:active:not(:disabled) {
-  box-shadow: 0 2px 0 var(--emerald-shadow);
+  box-shadow: var(--rim), 0 2px 0 var(--emerald-shadow);
 }
 
 .btn--cream {
   background: var(--cream-2);
   color: var(--text);
-  box-shadow: 0 5px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 5px 0 var(--cream-shadow);
 }
 
 .btn--cream:active:not(:disabled) {
-  box-shadow: 0 2px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 2px 0 var(--cream-shadow);
 }
 
 .round-btn {
@@ -101,12 +111,12 @@ button:disabled {
   border: var(--border-w) solid var(--gold);
   background: var(--cream-2);
   color: var(--choc);
-  box-shadow: 0 4px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 4px 0 var(--cream-shadow);
 }
 
 .round-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--cream-shadow);
+  box-shadow: var(--rim), 0 2px 0 var(--cream-shadow);
 }
 
 .level-pill {
