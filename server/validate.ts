@@ -145,7 +145,7 @@ export function parseTopicResponse(text: string): TopicResponse | null {
   const status = raw.status;
   const reason = isStr(raw.reason, 600) ? raw.reason.trim() : '';
   if (status === 'declined' || status === 'too_thin') {
-    return { status, reason: reason || (status === 'declined' ? "Let's pick a different topic to teach Pip." : 'Could you add a bit more material?') };
+    return { status, reason: reason || (status === 'declined' ? "Let's pick a different topic to teach Rosy." : 'Could you add a bit more material?') };
   }
   if (status === 'too_broad') {
     const suggestions = strList(raw.suggestions, 5, 80);

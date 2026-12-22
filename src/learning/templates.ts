@@ -18,7 +18,7 @@ export function templateCard(slot: Slot, concept: Concept, all: Concept[], id: s
         ...base,
         prompt: `In your own words, what does "${name}" mean?`,
         goal: `State accurately what ${lname} is, with an example.`,
-        anchor: `Pip's friend Juniper keeps hearing the words "${name}" in class and has no idea what they mean.`,
+        anchor: `Rosy's friend Juniper keeps hearing the words "${name}" in class and has no idea what they mean.`,
         keyPoints: kps(['what it is', firstSentence(concept.summary)], ['an example of it', `A concrete, accurate everyday example of ${lname}.`]),
         pipOpening: `Juniper keeps hearing "${name}" in class and doesn't know what it means. What is it?`,
       };

@@ -76,7 +76,7 @@ export interface Card {
   goal: string; // what a good explanation achieves (grading reference)
   anchor: string; // one concrete scenario/example/character the whole chat is about
   keyPoints: KeyPoint[]; // 2–4
-  pipOpening: string; // Pip's first line; introduces the anchor
+  pipOpening: string; // Rosy's first line; introduces the anchor
   source: 'ai' | 'template' | 'bundled';
   reason?: string; // copied from the slot
 }
@@ -132,7 +132,7 @@ export interface Evaluation {
 export type ProbeType = 'example' | 'predict' | 'contrast' | 'define' | 'whyHow';
 export const PROBE_TYPES: ProbeType[] = ['example', 'predict', 'contrast', 'define', 'whyHow'];
 
-/** Pip's next move, chosen by code (src/learning/conversation.ts). */
+/** Rosy's next move, chosen by code (src/learning/conversation.ts). */
 export type PipMove =
   | { kind: 'steer' }
   | { kind: 'echo'; misconception: string }

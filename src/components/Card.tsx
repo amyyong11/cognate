@@ -27,7 +27,7 @@ export function CardFront({ card, big = false }: { card: CardData; big?: boolean
       </div>
       {big && <span className="card-front__drew">You drew…</span>}
       <p className="card-front__prompt">{card.prompt}</p>
-      {big && <span className="card-front__cta">Now teach it to Pip!</span>}
+      {big && <span className="card-front__cta">Now teach it to Rosy!</span>}
     </div>
   );
 }

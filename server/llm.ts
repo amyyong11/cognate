@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 /** Grading, topic setup and card writing: the most capable model. */
 export const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-6';
-/** Pip's phrasing (/api/teach/reply): a fast model, since code already chose the move. */
+/** Rosy's phrasing (/api/teach/reply): a fast model, since code already chose the move. */
 export const FAST_MODEL = process.env.CLAUDE_FAST_MODEL || 'claude-haiku-5-5';
 
 let client: Anthropic | null = null;

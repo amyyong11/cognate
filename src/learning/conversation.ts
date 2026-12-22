@@ -1,4 +1,4 @@
-// Code, not the LLM, decides Pip's next move. Pure functions, unit-tested.
+// Code, not the LLM, decides Rosy's next move. Pure functions, unit-tested.
 import { PROBE_TYPES, type Evaluation, type KeyPoint, type PipMove, type ProbeType } from '../../shared/types';
 import { CONVERSATION } from './config';
 
@@ -33,7 +33,7 @@ export interface MoveDecision {
   target: KeyPoint | null;
   /** Key points not covered yet, in card order. */
   missing: KeyPoint[];
-  /** True when this move is Pip's last message for the card. */
+  /** True when this move is Rosy's last message for the card. */
   ends: boolean;
   state: ConversationState;
 }
@@ -55,7 +55,7 @@ export function nextProbeType(state: Pick<ConversationState, 'lastProbeType' | '
 }
 
 /**
- * Decide Pip's next move from the latest evaluation. The first rule that applies wins:
+ * Decide Rosy's next move from the latest evaluation. The first rule that applies wins:
  *  0. a teach-back is pending → close (the student's reply confirmed or corrected it; card ends)
  *  0b. hard turn cap reached with points still missing → wrap
  *  1. off topic → steer back to the anchor

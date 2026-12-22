@@ -1,4 +1,4 @@
-// Template Pip lines for each move. Used in mock mode and whenever the reply model fails.
+// Template Rosy lines for each move. Used in mock mode and whenever the reply model fails.
 // Each has exactly one question and never gives an answer away.
 import type { ReplyRequest } from './types';
 

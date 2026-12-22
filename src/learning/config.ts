@@ -36,9 +36,9 @@ export const HAND = {
   minConceptsForUnique: 4,
 };
 
-// ---------- Conversation with Pip (src/learning/conversation.ts) ----------
+// ---------- Conversation with Rosy (src/learning/conversation.ts) ----------
 export const CONVERSATION = {
-  /** Probes allowed per card before Pip wraps up. */
+  /** Probes allowed per card before Rosy wraps up. */
   maxProbes: 3,
   /** Hard cap so a chat always ends (off-topic or misconception loops). */
   maxStudentTurns: 6,
@@ -66,4 +66,14 @@ export const STAGE_RULES: Record<Exclude<GrowthStage, 1>, {
   4: { atLeast: { explain: 3, connect: 1 } }, // Juvenile
   5: { atLeast: { connect: 3, apply: 1 } }, // Adult
   6: { allAtLeast: 'connect', atLeast: { apply: 2 } }, // Guardian
+};
+
+/** What Rosy says about each stage in the growth preview (first person, matches STAGE_RULES). */
+export const STAGE_BLURBS: Record<GrowthStage, string> = {
+  1: "I'm still an Egg! I'll hatch the first time you give me a really strong explanation.",
+  2: "I hatched! I'll grow into a Baby once you've taught me two ideas up to Explain.",
+  3: "I'm a Baby now! Get three ideas to Explain and one to Connect, and I'll be a Juvenile.",
+  4: "Juvenile Rosy, ready to prance! Three ideas at Connect and one at Apply will make me an Adult.",
+  5: "I'm all grown up! Bring every idea to Connect and two to Apply, and I'll become a Guardian.",
+  6: "Guardian Rosy! You've taught me everything deeply. This is my final form.",
 };

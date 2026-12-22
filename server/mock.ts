@@ -1,4 +1,4 @@
-// Mock LLM: rough heuristic grading + template Pip lines, so the UI works with no API key.
+// Mock LLM: rough heuristic grading + template Rosy lines, so the UI works with no API key.
 // This is NOT how real grading works (see prompts.ts); it only exercises the loop.
 import type { DepthScore, EvaluateRequest, Evaluation } from '../shared/types';
 

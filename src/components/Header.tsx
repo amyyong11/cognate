@@ -14,9 +14,12 @@ interface Props {
   onSelectTopic: (id: string) => void;
   onNewTopic: () => void;
   onSettings: () => void;
+  /** Toggle the growth preview (test mode). Hidden when undefined. */
+  onPreview?: () => void;
+  previewing?: boolean;
 }
 
-export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onSettings }: Props) {
+export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onSettings, onPreview, previewing = false }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -41,6 +44,11 @@ export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onN
       </div>
 
       <div className="header__right">
+        {onPreview && (
+          <button className="btn btn--cream preview-btn" aria-pressed={previewing} onClick={onPreview}>
+            {previewing ? 'Exit preview' : 'Watch Rosy grow'}
+          </button>
+        )}
         <div className="topic-menu" ref={wrapRef}>
           <button
             className="btn btn--cream topic-menu__button"

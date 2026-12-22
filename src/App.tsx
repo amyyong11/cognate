@@ -6,15 +6,22 @@ import { Scene, SpeechBox } from './components/Scene';
 import { CardGrid } from './components/CardGrid';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
+import { GrowthPreview } from './components/GrowthPreview';
 import { DebugPanel, DebugSection } from './components/DebugPanel';
 import { Pip, type PipHandle } from './pip/Pip';
-import { LEVEL_META, MAX_STAGE, STAGE_NAMES } from './learning/config';
+import { LEVEL_META, MAX_STAGE, STAGE_BLURBS, STAGE_NAMES } from './learning/config';
 import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
 import { buildHand } from './learning/hand';
 import { loadSave, newProgress, writeSave } from './state/store';
 import { useChat } from './state/useChat';
 
 type Phase = 'pick' | 'chat';
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const grewInto = (s: GrowthStage) => {
+  const name = STAGE_NAMES[s - 1];
+  return `Rosy grew into ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`;
+};
 
 export default function App() {
   const [save, setSave] = useState<SaveFile>(loadSave);
@@ -45,12 +52,59 @@ export default function App() {
       const done = pipRef.current?.evolve(next);
       updateProgress(topicId, (p) => ({ ...p, stage: next }));
       await done;
-      const name = STAGE_NAMES[next - 1];
-      setBanner(`Pip grew into ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`);
+      setBanner(grewInto(next));
       setTimeout(() => setBanner(null), 3500);
     },
     [updateProgress],
   );
+
+  // ---------- Growth preview (test mode) ----------
+  // Shows every stage and the evolve animation without touching the saved progress.
+  const [preview, setPreview] = useState<{ stage: GrowthStage; playing: boolean } | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const previewRun = useRef(0); // bumping it cancels a running "Play all"
+
+  const previewStageRef = useRef<GrowthStage>(1);
+  const previewStep = useCallback(async (next: GrowthStage) => {
+    const forward = next > previewStageRef.current;
+    previewStageRef.current = next;
+    setBanner(null);
+    setPreviewBusy(true);
+    const done = pipRef.current?.evolve(next);
+    setPreview((p) => (p ? { ...p, stage: next } : p));
+    await done;
+    setPreviewBusy(false);
+    if (forward) setBanner(grewInto(next));
+  }, []);
+
+  const previewPlay = useCallback(
+    async (from: GrowthStage) => {
+      const run = ++previewRun.current;
+      const live = () => run === previewRun.current;
+      setBanner(null);
+      previewStageRef.current = from;
+      setPreview({ stage: from, playing: true });
+      await sleep(3000); // let the starting stage load and be seen
+      for (let s = from; s < MAX_STAGE; s++) {
+        if (!live()) return;
+        await previewStep((s + 1) as GrowthStage);
+        await sleep(2600);
+      }
+      if (live()) setPreview((p) => (p ? { ...p, playing: false } : p));
+    },
+    [previewStep],
+  );
+
+  const previewPause = () => {
+    previewRun.current++;
+    setPreview((p) => (p ? { ...p, playing: false } : p));
+  };
+
+  const previewExit = useCallback(() => {
+    previewRun.current++;
+    setPreview(null);
+    setBanner(null);
+  }, []);
 
   // ---------- Hands ----------
   /** Show the pre-written next hand if there is one, otherwise write one now. */
@@ -126,6 +180,7 @@ export default function App() {
     const e = topicId ? saveRef.current.topics[topicId] : undefined;
     if (!e) return;
     chat.finish();
+    previewExit();
     setPhase('pick');
     dealFrom(e.topic, e.progress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,6 +233,8 @@ export default function App() {
       }}
       onNewTopic={() => setPickerOpen(true)}
       onSettings={() => {}}
+      onPreview={topic && !pickerOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
+      previewing={!!preview}
     />
   );
 
@@ -194,6 +251,7 @@ export default function App() {
     const m = progress.memory[concept.id] ?? newConceptMemory();
     return { concept, level: m.level, fill: levelFill(m), dueForReview: false };
   });
+  const shownStage = preview?.stage ?? progress.stage;
   const outcomes = topic.concepts.flatMap((c) => progress.memory[c.id]?.history ?? []).sort((a, b) => a.at - b.at);
 
   return (
@@ -203,12 +261,14 @@ export default function App() {
         <Sidebar rows={rows} />
         <main className="main">
           <Scene
-            stage={progress.stage}
+            stage={shownStage}
             banner={banner}
             chat={phase === 'chat'}
-            pip={<Pip ref={pipRef} stage={progress.stage} />}
+            pip={<Pip ref={pipRef} stage={shownStage} />}
             side={
-              phase === 'chat' && chat.card ? (
+              preview ? (
+                <SpeechBox text={STAGE_BLURBS[preview.stage]} />
+              ) : phase === 'chat' && chat.card ? (
                 <ChatPanel card={chat.card} messages={chat.messages} thinking={chat.thinking} covered={chat.covered} />
               ) : (
                 <SpeechBox
@@ -217,7 +277,17 @@ export default function App() {
               )
             }
           />
-          {phase === 'pick' ? (
+          {preview ? (
+            <GrowthPreview
+              stage={preview.stage}
+              playing={preview.playing}
+              busy={previewBusy}
+              onJump={previewStep}
+              onPlay={() => previewPlay(preview.stage >= MAX_STAGE ? 1 : preview.stage)}
+              onPause={previewPause}
+              onExit={previewExit}
+            />
+          ) : phase === 'pick' ? (
             <CardGrid cards={hand} heading={hand ? 'Pick a card' : 'Shuffling…'} locked={!hand} onPick={pickCard} />
           ) : (
             <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
@@ -246,7 +316,7 @@ export default function App() {
           </button>
           <button onClick={() => updateProgress(topic.id, () => newProgress(topic))}>Reset this topic</button>
         </DebugSection>
-        <DebugSection title="Pip animation">
+        <DebugSection title="Rosy animation">
           {(['idle', 'hop', 'think'] as const).map((a) => (
             <button key={a} onClick={() => pipRef.current?.play(a)}>
               {a}

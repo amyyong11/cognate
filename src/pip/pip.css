@@ -17,7 +17,7 @@
   width: 100%;
   height: 100%;
   background: transparent;
-  pointer-events: none; /* no rotating or zooming: Pip always faces the player */
+  pointer-events: none; /* no rotating or zooming: Rosy always faces the player */
   --poster-color: transparent;
   --progress-bar-height: 0px; /* hide model-viewer's loading bar */
   transform-origin: 50% 92%;
@@ -108,40 +108,57 @@
 }
 
 .pip--evo-out .pip__glow {
-  animation: pip-glow-in 0.65s ease-out forwards;
+  animation: pip-glow-in 0.9s cubic-bezier(0.45, 0, 0.55, 1) forwards;
 }
 .pip--evo-in .pip__glow {
   opacity: 1;
-  transform: scale(1.15);
-  animation: pip-glow-out 1.1s ease-out forwards;
+  transform: scale(1.2);
+  animation: pip-glow-out 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Same filter functions in every state so the browser interpolates them smoothly. */
 .pip__model {
-  transition: transform 0.55s cubic-bezier(0.5, 0, 0.75, 0), filter 0.45s ease-in;
+  filter: saturate(1) brightness(1) sepia(0) drop-shadow(0 0 0 rgb(255 255 255 / 0));
+  transition:
+    transform 0.9s cubic-bezier(0.45, 0, 0.55, 1),
+    filter 0.9s cubic-bezier(0.45, 0, 0.55, 1);
 }
 
+/* Out: Rosy floats up a little and melts into a soft white-gold glow. */
 .pip--evo-out .pip__model {
-  transform: scale(0.55);
-  /* bright white-gold silhouette (every function only brightens, so no grey in between) */
-  filter: saturate(0) brightness(5) sepia(0.3) drop-shadow(0 0 12px #fff);
+  transform: translateY(-10px) scale(0.92);
+  filter: saturate(0) brightness(5) sepia(0.3) drop-shadow(0 0 14px rgb(255 255 255 / 1));
 }
 
+/* In: the new form settles out of the glow, colour fading back as it lands. */
 .pip--evo-in .pip__model {
   transition: none;
-  animation: pip-pop 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: pip-reveal 1.4s both;
 }
 
 @keyframes pip-glow-in {
-  to { opacity: 1; transform: scale(1.15); }
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1.2); }
 }
 @keyframes pip-glow-out {
-  0% { opacity: 1; transform: scale(1.15); }
-  100% { opacity: 0; transform: scale(1.5); }
+  0% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.7); }
 }
-@keyframes pip-pop {
-  0% { transform: scale(0.3); filter: saturate(0) brightness(5) sepia(0.3) drop-shadow(0 0 12px #fff); }
-  55% { filter: saturate(0.8) brightness(1.4) sepia(0.1) drop-shadow(0 0 10px #fff8dc); }
-  100% { transform: scale(1); filter: saturate(1) brightness(1) sepia(0) drop-shadow(0 0 0 transparent); }
+@keyframes pip-reveal {
+  0% {
+    transform: translateY(-10px) scale(0.92);
+    filter: saturate(0) brightness(5) sepia(0.3) drop-shadow(0 0 14px rgb(255 255 255 / 1));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1);
+  }
+  55% {
+    transform: translateY(2px) scale(1.025);
+    filter: saturate(0.85) brightness(1.3) sepia(0.08) drop-shadow(0 0 8px rgb(255 248 220 / 0.8));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    filter: saturate(1) brightness(1) sepia(0) drop-shadow(0 0 0 rgb(255 255 255 / 0));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

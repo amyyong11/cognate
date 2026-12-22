@@ -56,7 +56,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
       }
       if (r.status === 'too_broad') setFeedback({ kind: 'broad', suggestions: r.suggestions ?? [] });
       else if (r.status === 'too_thin') setFeedback({ kind: 'thin', reason: r.reason ?? 'Could you add a bit more?' });
-      else setFeedback({ kind: 'declined', reason: r.reason ?? "Let's pick a different topic for Pip." });
+      else setFeedback({ kind: 'declined', reason: r.reason ?? "Let's pick a different topic for Rosy." });
     } catch (err) {
       setFeedback({ kind: 'error', reason: err instanceof ApiError ? err.message : 'Something went wrong. Please try again.' });
     } finally {
@@ -72,7 +72,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   async function loadFile(file: File | undefined) {
     if (!file) return;
     if (!/\.(txt|md|markdown)$/i.test(file.name) && !file.type.startsWith('text/')) {
-      setFeedback({ kind: 'error', reason: 'Pip can read .txt and .md files for now. You can also paste the text in.' });
+      setFeedback({ kind: 'error', reason: 'Rosy can read .txt and .md files for now. You can also paste the text in.' });
       return;
     }
     const text = await file.text();
@@ -94,7 +94,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
       </div>
 
       <form className="panel picker__panel" onSubmit={onSubmit} aria-busy={!!loadingFor}>
-        <h1 className="picker__title">What do you want to teach Pip?</h1>
+        <h1 className="picker__title">What do you want to teach Rosy?</h1>
 
         <div className="tabs" role="tablist" aria-label="How to choose a topic">
           {(['type', 'paste'] as const).map((t) => (
@@ -182,11 +182,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
             </div>
             {tooLong && (
               <p className="picker__note is-warn">
-                That's a lot for Pip! Please trim it to the part you're studying (about {MAX_CHARS.toLocaleString()} characters).
+                That's a lot for Rosy! Please trim it to the part you're studying (about {MAX_CHARS.toLocaleString()} characters).
               </p>
             )}
             <label className="picker__label" htmlFor="notes-title">
-              Name this topic <span className="muted">(optional; Pip can suggest one)</span>
+              Name this topic <span className="muted">(optional; Rosy can suggest one)</span>
             </label>
             <input
               id="notes-title"
@@ -211,7 +211,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
         </fieldset>
 
         <div aria-live="polite">
-          {loadingFor && <p className="picker__status">Pip is getting ready to learn about {loadingFor}…</p>}
+          {loadingFor && <p className="picker__status">Rosy is getting ready to learn about {loadingFor}…</p>}
           {feedback?.kind === 'broad' && (
             <div className="picker__feedback">
               <p>That's a big one! Pick a smaller piece to start with:</p>
@@ -245,7 +245,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
             </button>
           )}
           <button type="submit" className="btn btn--primary btn--big" disabled={!canSubmit}>
-            {loadingFor ? 'Getting ready…' : 'Start teaching Pip'}
+            {loadingFor ? 'Getting ready…' : 'Start teaching Rosy'}
           </button>
         </div>
       </form>

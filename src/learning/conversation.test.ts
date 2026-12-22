@@ -66,7 +66,7 @@ describe('nextMove rules', () => {
     expect(d.state.teachBackPending).toBe(false);
   });
 
-  it('0. close still applies if the student corrected Pip with a misconception or went off topic', () => {
+  it('0. close still applies if the student corrected Rosy with a misconception or went off topic', () => {
     expect(nextMove(ev({ misconception: 'm' }), state({ teachBackPending: true }), KP).move.kind).toBe('close');
     expect(nextMove(ev({ offTopic: true }), state({ teachBackPending: true }), KP).move.kind).toBe('close');
   });

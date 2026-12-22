@@ -13,7 +13,7 @@ export interface ConceptRowData {
 export function Sidebar({ rows }: { rows: ConceptRowData[] }) {
   return (
     <aside className="panel sidebar" aria-labelledby="sidebar-title">
-      <h2 id="sidebar-title" className="sidebar__title">What Pip understands</h2>
+      <h2 id="sidebar-title" className="sidebar__title">What Rosy understands</h2>
 
       <ul className="sidebar__list">
         {rows.map(({ concept, level, fill, dueForReview }) => (

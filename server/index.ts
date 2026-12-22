@@ -55,7 +55,7 @@ app.post('/api/topic', async (req, res) => {
   }
   if (MOCK) {
     return res.status(503).json({
-      error: 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Pip anything.',
+      error: 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Rosy anything.',
     });
   }
   try {
@@ -69,7 +69,7 @@ app.post('/api/topic', async (req, res) => {
       const parsed = parseTopicResponse(text);
       if (parsed) return res.json(parsed);
     }
-    return res.status(502).json({ error: "Pip couldn't make sense of that one. Try rephrasing the topic?" });
+    return res.status(502).json({ error: "Rosy couldn't make sense of that one. Try rephrasing the topic?" });
   } catch (err) {
     console.error('/api/topic failed', err);
     return res.status(502).json({ error: 'Something went wrong talking to the AI. Please try again.' });
@@ -101,7 +101,7 @@ app.post('/api/teach/evaluate', async (req, res) => {
   }
 });
 
-// ---------- Teaching: 2) Pip phrases the move code chose ----------
+// ---------- Teaching: 2) Rosy phrases the move code chose ----------
 app.post('/api/teach/reply', async (req, res) => {
   const body = parseReplyRequest(req.body);
   if (!body) return res.status(400).json({ error: 'Bad request' });

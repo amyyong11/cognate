@@ -30,8 +30,10 @@ export function StagePill({ stage }: { stage: GrowthStage }) {
 export function SpeechBox({ text }: { text: string }) {
   return (
     <div className="speech" role="status" aria-live="polite">
-      <span className="speech__who">Pip says…</span>
-      <p className="speech__text">{text}</p>
+      <span className="speech__who">Rosy says…</span>
+      <p className="speech__text" key={text}>
+        {text}
+      </p>
     </div>
   );
 }
@@ -51,7 +53,7 @@ export function Scene({
   chat?: boolean;
 }) {
   return (
-    <section className={'scene panel' + (chat ? ' scene--chat' : '')} aria-label="Pip's meadow">
+    <section className={'scene panel' + (chat ? ' scene--chat' : '')} aria-label="Rosy's meadow">
       <Hills />
       <StagePill stage={stage} />
       {banner && (
@@ -61,7 +63,7 @@ export function Scene({
       )}
       <div className="scene__pip">
         {pip}
-        <span className="scene__nametag">Pip</span>
+        <span className="scene__nametag">Rosy</span>
       </div>
       <div className="scene__side">{side}</div>
     </section>

@@ -1,4 +1,4 @@
-// Progress saved to localStorage, one entry per topic (each topic has its own Pip).
+// Progress saved to localStorage, one entry per topic (each topic has its own Rosy).
 import type { SaveFile, Topic, TopicProgress } from '../../shared/types';
 import { newConceptMemory } from '../learning/levels';
 

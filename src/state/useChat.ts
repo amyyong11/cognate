@@ -1,7 +1,7 @@
-// One card's teaching conversation with Pip:
+// One card's teaching conversation with Rosy:
 //   student message → /api/teach/evaluate (hidden grading)
-//                   → nextMove() (code decides what Pip does)
-//                   → /api/teach/reply (Pip phrases that move)
+//                   → nextMove() (code decides what Rosy does)
+//                   → /api/teach/reply (Rosy phrases that move)
 import { useCallback, useRef, useState } from 'react';
 import type { Card, CardOutcome, ChatMessage, Concept, DepthScore, Topic } from '../../shared/types';
 import { evaluate, reply } from '../api/client';

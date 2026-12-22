@@ -133,13 +133,14 @@ export function Pip({ stage, ref }: { stage: GrowthStage; ref?: Ref<PipHandle> }
           await swapModel(next);
           return;
         }
-        setEvo('out'); // glow + shrink to a bright silhouette
-        await sleep(650);
-        await swapModel(next);
-        setEvo('in'); // springy pop back with sparkles
+        setEvo('out'); // float up and melt into a bright glow
+        await sleep(900);
+        await swapModel(next); // hidden behind the glow
+        setEvo('in'); // settle out of the glow with sparkles
         setBurstKey((k) => k + 1);
-        play('hop');
-        await sleep(1100);
+        await sleep(650);
+        play('hop'); // a happy hop once the new form is visible
+        await sleep(750);
       } finally {
         setEvo(null);
         evolvingRef.current = false;
@@ -165,12 +166,12 @@ export function Pip({ stage, ref }: { stage: GrowthStage; ref?: Ref<PipHandle> }
           ref={mvRef}
           class="pip__model"
           src={stageModel(shown)}
-          alt="Pip the deer"
+          alt="Rosy the deer"
           camera-orbit="0deg 78deg 112%"
           field-of-view={`${FOV_DEG}deg`}
           min-camera-orbit="auto auto 0m"
           max-camera-orbit="auto auto 1000m"
-          animation-crossfade-duration="250"
+          animation-crossfade-duration="450"
           interaction-prompt="none"
           shadow-intensity="0.5"
           loading="eager"

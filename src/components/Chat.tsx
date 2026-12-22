@@ -4,7 +4,7 @@ import { LEVEL_META } from '../learning/config';
 import type { ChatEnd } from '../state/useChat';
 import { CheckIcon, ClockIcon, SendIcon } from './icons';
 
-/** Sits in the scene to the right of Pip, replacing the speech box. */
+/** Sits in the scene to the right of Rosy, replacing the speech box. */
 export function ChatPanel({
   card,
   messages,
@@ -35,17 +35,17 @@ export function ChatPanel({
         <span className="chat__prompt">{card.prompt}</span>
       </div>
       <Notebook card={card} covered={covered} />
-      <div className="chat__log" ref={logRef} role="log" aria-live="polite" aria-label="Conversation with Pip">
+      <div className="chat__log" ref={logRef} role="log" aria-live="polite" aria-label="Conversation with Rosy">
         {messages.map((m, i) => (
           <div key={i} className={`bubble bubble--${m.role}`}>
-            {m.role === 'pip' && <span className="bubble__who">Pip</span>}
+            {m.role === 'pip' && <span className="bubble__who">Rosy</span>}
             {m.text}
           </div>
         ))}
         {thinking && (
           <div className="bubble bubble--pip bubble--thinking">
-            <span className="bubble__who">Pip</span>
-            Pip is thinking
+            <span className="bubble__who">Rosy</span>
+            Rosy is thinking
             <span className="dots" aria-hidden="true">
               <i />
               <i />
@@ -58,11 +58,11 @@ export function ChatPanel({
   );
 }
 
-/** Pip's notebook: one chip per key point, filled in as the student explains it. */
+/** Rosy's notebook: one chip per key point, filled in as the student explains it. */
 function Notebook({ card, covered }: { card: Card; covered: string[] }) {
   const done = card.keyPoints.filter((k) => covered.includes(k.id)).length;
   return (
-    <ul className="notebook" aria-label={`Pip's notebook: ${done} of ${card.keyPoints.length} ideas explained`}>
+    <ul className="notebook" aria-label={`Rosy's notebook: ${done} of ${card.keyPoints.length} ideas explained`}>
       {card.keyPoints.map((k) => {
         const isDone = covered.includes(k.id);
         return (
@@ -78,8 +78,8 @@ function Notebook({ card, covered }: { card: Card; covered: string[] }) {
 }
 
 const END_TEXT: Record<Exclude<ChatEnd, null>, string> = {
-  'taught-back': 'Pip learned it! Draw new cards to keep teaching.',
-  wrapped: "Pip learned a lot, and it's still curious. Those ideas will come back in a later hand.",
+  'taught-back': 'Rosy learned it! Draw new cards to keep teaching.',
+  wrapped: "Rosy learned a lot, and it's still curious. Those ideas will come back in a later hand.",
 };
 
 /** Bottom panel during the chat phase. */
@@ -114,7 +114,7 @@ export function ChatInput({
   };
 
   return (
-    <section className="panel bottom-panel teach" aria-label="Teach Pip">
+    <section className="panel bottom-panel teach" aria-label="Teach Rosy">
       {ended ? (
         <div className="teach__ended">
           <p>{END_TEXT[ended]}</p>
@@ -125,7 +125,7 @@ export function ChatInput({
       ) : (
         <>
           <label className="teach__label" htmlFor="teach-input">
-            Teach Pip in your own words
+            Teach Rosy in your own words
           </label>
           <textarea
             id="teach-input"
