@@ -1,0 +1,197 @@
+// Data types shared by the browser app and the API server.
+
+/** Depth levels, shallow → deep. Order matters: index = depth. */
+export type Level = 'recall' | 'explain' | 'connect' | 'apply';
+export const LEVELS: Level[] = ['recall', 'explain', 'connect', 'apply'];
+
+/** The audience the content is pitched at. */
+export type StudentLevel = 'middle' | 'high' | 'university';
+
+/** 0 = absent/off-target … 3 = fully meets the card's level. */
+export type DepthScore = 0 | 1 | 2 | 3;
+
+// ---------- Topic & concepts (from /api/topic or bundled content) ----------
+
+export interface Concept {
+  id: string; // kebab-case, unique within topic
+  name: string;
+  summary: string; // 2–3 accurate expert-agreed sentences (grading reference)
+  prerequisites: string[]; // other concept ids
+  misconceptions: string[]; // common ones, used for scoring + Fix cards
+  sourceExcerpts?: string[]; // short quotes from pasted material
+  sourceNote?: string; // where the material disagrees with established knowledge
+}
+
+export interface Topic {
+  id: string; // local id (slug + timestamp)
+  title: string;
+  level: StudentLevel;
+  concepts: Concept[]; // ordered foundational → advanced
+  sourceText?: string; // pasted notes, if the topic was made from them
+  createdAt: number;
+}
+
+export type TopicStatus = 'ok' | 'too_broad' | 'too_thin' | 'declined';
+
+export interface TopicRequest {
+  topic?: string;
+  sourceText?: string;
+  level: StudentLevel;
+}
+
+export interface TopicResponse {
+  status: TopicStatus;
+  title?: string;
+  concepts?: Concept[];
+  suggestions?: string[]; // too_broad
+  reason?: string; // too_thin / declined
+}
+
+// ---------- Cards & hands ----------
+
+export type SlotKind = 'review' | 'fix' | 'learn' | 'stretch';
+
+/** What the scheduler (code) decides to practise. */
+export interface Slot {
+  conceptId: string;
+  level: Level;
+  kind: SlotKind;
+  reason: string; // human-readable, shown in the debug panel
+}
+
+/** A specific, checkable thing a good explanation must include. */
+export interface KeyPoint {
+  id: string; // kp1, kp2, …
+  label: string; // short, student-facing, never gives the answer away
+  detail: string; // hidden from the student; used only for grading
+}
+
+/** How the AI (or a template) asks it. */
+export interface Card {
+  id: string;
+  conceptId: string;
+  level: Level;
+  kind: SlotKind;
+  prompt: string; // ≤ 20 words
+  goal: string; // what a good explanation achieves (grading reference)
+  anchor: string; // one concrete scenario/example/character the whole chat is about
+  keyPoints: KeyPoint[]; // 2–4
+  pipOpening: string; // Pip's first line; introduces the anchor
+  source: 'ai' | 'template' | 'bundled';
+  reason?: string; // copied from the slot
+}
+
+/** Per-concept summary of the learner sent to /api/hand. */
+export interface LearnerConceptSummary {
+  conceptId: string;
+  level: Level;
+  recentScores: DepthScore[];
+  missingKeyPoints: string[]; // labels + hidden detail of points not yet explained
+  misconceptions: string[];
+  usedPrompts: string[];
+}
+
+export interface HandRequest {
+  topic: Pick<Topic, 'title' | 'level'> & { fromNotes: boolean };
+  concepts: Concept[]; // only the concepts referenced by the slots
+  slots: Slot[];
+  learner: LearnerConceptSummary[];
+}
+
+export type HandCard = Pick<Card, 'prompt' | 'goal' | 'anchor' | 'keyPoints' | 'pipOpening'> & { slotIndex: number };
+
+export interface HandResponse {
+  cards: HandCard[];
+}
+
+// ---------- Teaching chat ----------
+
+export interface ChatMessage {
+  role: 'pip' | 'student';
+  text: string;
+}
+
+/** What the evaluate call sends. The card includes hidden key-point details. */
+export interface EvaluateRequest {
+  topic: Pick<Topic, 'title' | 'level'>;
+  concept: Concept;
+  card: Pick<Card, 'level' | 'kind' | 'prompt' | 'goal' | 'anchor' | 'keyPoints'>;
+  history: ChatMessage[];
+  studentMessage: string;
+}
+
+/** Hidden grading of the conversation so far. */
+export interface Evaluation {
+  covered: string[]; // key-point ids, cumulative across the conversation
+  misconception: string | null;
+  offTopic: boolean;
+  depth_score: DepthScore;
+  missing_note: string | null;
+}
+
+export type ProbeType = 'example' | 'predict' | 'contrast' | 'define' | 'whyHow';
+export const PROBE_TYPES: ProbeType[] = ['example', 'predict', 'contrast', 'define', 'whyHow'];
+
+/** Pip's next move, chosen by code (src/learning/conversation.ts). */
+export type PipMove =
+  | { kind: 'steer' }
+  | { kind: 'echo'; misconception: string }
+  | { kind: 'probe'; probeType: ProbeType }
+  | { kind: 'teachBack' }
+  | { kind: 'wrap' }
+  | { kind: 'close' }; // after a teach-back: thank, absorb any correction, end
+
+/** What the reply call sends: no hidden details, only labels. */
+export interface ReplyRequest {
+  move: PipMove;
+  card: Pick<Card, 'level' | 'prompt' | 'anchor'> & { conceptName: string };
+  targetKeyPoint: Pick<KeyPoint, 'id' | 'label'> | null;
+  coveredLabels: string[];
+  missingLabels: string[];
+  recentMessages: ChatMessage[];
+}
+
+export interface ReplyResponse {
+  pip_reply: string;
+}
+
+// ---------- Outcomes, memory, saved progress ----------
+
+/** Result of one card's conversation. */
+export interface CardOutcome {
+  cardId: string;
+  conceptId: string;
+  level: Level;
+  kind: SlotKind;
+  prompt: string;
+  depth_score: DepthScore; // best reached
+  keyPointsCovered: number;
+  keyPointsTotal: number;
+  missingKeyPoints: Pick<KeyPoint, 'label' | 'detail'>[]; // a later card can target these
+  misconception: string | null;
+  at: number; // ms timestamp (includes debug clock offset)
+}
+
+/** Spaced-repetition + level state for one concept. */
+export interface ConceptMemory {
+  level: Level; // current frontier level
+  stability: number | null; // days; null until first outcome ≥ 2
+  lastReviewed: number | null; // ms timestamp
+  history: CardOutcome[];
+}
+
+export type GrowthStage = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface TopicProgress {
+  stage: GrowthStage;
+  memory: Record<string, ConceptMemory>; // by concept id
+  nextHand: Card[] | null; // pre-generated in the background
+  clockOffsetDays: number; // debug "skip ahead N days"
+}
+
+/** Everything in localStorage. */
+export interface SaveFile {
+  version: 1;
+  activeTopicId: string | null;
+  topics: Record<string, { topic: Topic; progress: TopicProgress }>;
+}

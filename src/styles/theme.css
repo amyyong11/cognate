@@ -1,0 +1,51 @@
+/* Cognate theme: emerald, gold, chocolate. Change colours here only. */
+:root {
+  /* Emerald */
+  --emerald-bg: #093a2c;
+  --emerald: #0f6b4f;
+  --emerald-shadow: #06402f;
+
+  /* Gold */
+  --gold: #d4af37;
+  --gold-hi: #f3d77e;
+  --border-w: 4px;
+
+  /* Chocolate */
+  --choc: #4a2a18;
+  --choc-deep: #341c0f;
+  --text: #33200f;
+  --text-2: #6a4a32;
+
+  /* Cream */
+  --cream: #f7ecd2;
+  --cream-2: #fdf8ec;
+  --cream-row: #fbf3e0;
+  --cream-row-border: #e3cc8e;
+  --cream-shadow: #c9ad6a;
+
+  /* Scene */
+  --sky: #cfe9d9;
+  --hill-1: #3fa27a;
+  --hill-2: #1f7d5a;
+
+  /* Chat */
+  --pip-bubble: #e2f3ea;
+  --pip-bubble-border: #8cc7a7;
+
+  /* Depth levels (white text passes contrast on all four) */
+  --lvl-recall: #2f64a8;
+  --lvl-explain: #1f7a6e;
+  --lvl-connect: #6f43a8;
+  --lvl-apply: #a85a16;
+
+  /* Shape */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-xl: 26px;
+  --chunk: 0 6px 0; /* used as: box-shadow: var(--chunk) <colour> */
+
+  /* Type */
+  --font-head: 'Fredoka', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+}
