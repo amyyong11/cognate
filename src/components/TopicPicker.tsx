@@ -4,6 +4,34 @@ import { ApiError, setupTopic } from '../api/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 import { makeTopicId } from '../state/store';
 import { PageIcon } from './icons';
+import bundledAlgorithms from '../content/algorithms.json';
+
+/**
+ * For now the picker skips the topic API: "Start teaching Rosy" goes straight to the
+ * cards. Algorithms uses its bundled content; anything else gets a simple placeholder
+ * concept list (the cards fall back to templates). Set to false to use /api/topic again.
+ */
+const SKIP_TOPIC_API = true;
+
+const slug = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'idea';
+
+function localTopic(title: string, level: StudentLevel, sourceText?: string): Topic {
+  const base = { id: makeTopicId(title), title, level, sourceText, createdAt: Date.now() };
+  if (!sourceText && /^\s*algorithms?\s*$/i.test(title)) return { ...base, title: 'Algorithms', concepts: bundledAlgorithms.concepts };
+  const names = [`What ${title} is`, `The key parts of ${title}`, `How ${title} works`, `Why ${title} matters`];
+  const ids = names.map((n, i) => `${slug(n)}-${i}`);
+  return {
+    ...base,
+    concepts: names.map((name, i) => ({
+      id: ids[i],
+      name,
+      summary: `Placeholder concept for ${title}.`,
+      prerequisites: i ? [ids[i - 1]] : [],
+      misconceptions: [],
+    })),
+  };
+}
 
 const MAX_CHARS = 30000;
 const SUGGESTIONS = ['Algorithms', 'Photosynthesis', 'Fractions', "Newton's laws of motion", 'Supply and demand'];
@@ -46,6 +74,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
     const sourceText = isNotes ? notes.trim() : undefined;
     if (!topic && !sourceText) return;
     setFeedback(null);
+    if (SKIP_TOPIC_API) {
+      const title = (topic || 'My notes').replace(/^./, (c) => c.toUpperCase());
+      onCreated(localTopic(title, level, sourceText));
+      return;
+    }
     setLoadingFor(topic || 'your notes');
     try {
       const r = await setupTopic({ topic: topic || undefined, sourceText, level });
