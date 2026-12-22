@@ -39,6 +39,10 @@ const qmul = (a, b) => [
 ];
 /** Degrees: pitch about X (+ = nod forward), yaw about Y, roll about Z. */
 const rot = ([p = 0, y = 0, r = 0]) => qmul(quat([0, 1, 0], y * DEG), qmul(quat([1, 0, 0], p * DEG), quat([0, 0, 1], r * DEG)));
+// Character stance, added on top of every clip. The camera views the deer three-quarter
+// on (body turned toward the viewer's right), so the head turns back to look at the
+// viewer, chin up, with a slight cute tilt, and the chest lifts: a proud "here I am" pose.
+const STANCE = { body: [-3, 0, 0], head: [-6, -16, -5] };
 const clamp01 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x);
 const smooth = (x) => {
   x = clamp01(x);
@@ -616,8 +620,8 @@ async function bake(io, srcPath, outPath, sitting = false) {
     channel(root.node, 'scale', (t) => clip.root(t, H).scale ?? [1, 1, 1]);
     channel(root.node, 'rotation', (t) => rot([0, clip.root(t, H).yaw ?? 0, 0]));
     channel(body.node, 'translation', (t) => add(body.rest, clip.body(t, H).off.map((v) => v * H)));
-    channel(body.node, 'rotation', (t) => rot(clip.body(t, H).rot));
-    channel(headB.node, 'rotation', (t) => rot(clip.head(t)));
+    channel(body.node, 'rotation', (t) => rot(add(clip.body(t, H).rot, STANCE.body)));
+    channel(headB.node, 'rotation', (t) => rot(add(clip.head(t), STANCE.head)));
     for (const { b } of bones.eye) channel(b.node, 'scale', (t) => [1, clip.eye(t), 1]);
     for (const { s, b } of bones.ear)
       channel(b.node, 'rotation', (t) => {

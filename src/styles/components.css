@@ -553,14 +553,14 @@
   top: 16px;
   z-index: 4;
   transform: translateX(-50%);
-  padding: 8px 22px;
+  padding: 4px 14px;
   background: var(--emerald);
   color: var(--gold-hi);
-  border: var(--border-w) solid var(--gold);
+  border: 2px solid var(--gold);
   border-radius: 999px;
-  box-shadow: var(--rim), 0 5px 0 var(--emerald-shadow), 0 0 24px rgb(243 215 126 / 0.6);
+  box-shadow: 0 3px 0 var(--emerald-shadow), 0 0 16px rgb(243 215 126 / 0.5);
   font-family: var(--font-head);
-  font-size: 1.2rem;
+  font-size: 0.95rem;
   white-space: nowrap;
   animation: banner-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -1164,6 +1164,24 @@
     linear-gradient(var(--choc), var(--choc)) padding-box,
     var(--gold-grad) border-box;
 }
+
+/* Buttons: a thin gold gradient edge instead of the thick rim. The border is
+   2px (2px of padding makes up the difference, so sizes don't change) and
+   --rim is blanked so the box shadows keep only their chunky bottom edge. */
+.btn,
+.round-btn,
+.level-opt.is-active {
+  --rim: 0 0 0 0 transparent;
+  border-width: 2px;
+  border-color: transparent;
+}
+.btn { padding: 12px 20px; }
+.btn--big { padding: 14px 28px; }
+.btn--primary,
+.level-opt.is-active,
+.preview-btn[aria-pressed='true'] { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
+.btn--cream,
+.round-btn { background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box; }
 
 /* Straight edges: border-image is fine where there are no rounded corners. */
 .header { border-image: var(--gold-grad-h) 1; }

@@ -22,25 +22,33 @@ export interface PipHandle {
 const CLIP: Record<PipAnim, string> = { idle: 'Idle', hop: 'Hop', think: 'Think' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const FOV_DEG = 30;
+/** Three-quarter view: the camera swings round so Rosy faces the viewer's right (toward
+ * the speech bubble), and sits a touch low so she looks proud, like a battle pose. */
+const AZIMUTH_DEG = -30;
+const POLAR_DEG = 82;
 
 /**
  * The stage models have very different shapes (a compact egg vs. a Guardian with
  * huge wings), so model-viewer's sphere-based "112%" framing makes some tiny.
  * Instead, fit the camera to each model's height/width: feet just above the bottom
- * edge and ~20% headroom on top for hops. Still straight-on and fixed.
+ * edge and ~20% headroom on top for hops. Viewed three-quarter on and fixed.
  */
 function frameModel(mv: ModelViewerElement) {
   const c = mv.getBoundingBoxCenter();
   const d = mv.getDimensions();
   const tan = Math.tan(((FOV_DEG / 2) * Math.PI) / 180);
   const aspect = mv.clientWidth / Math.max(1, mv.clientHeight);
+  // The box as seen from the camera's angle: width and depth mix as it swings round.
+  const a = (AZIMUTH_DEG * Math.PI) / 180;
+  const w = Math.abs(d.x * Math.cos(a)) + Math.abs(d.z * Math.sin(a));
+  const depth = Math.abs(d.x * Math.sin(a)) + Math.abs(d.z * Math.cos(a));
   const fitH = (d.y * 1.24) / 2 / tan;
-  const fitW = (d.x * 1.04) / 2 / (tan * aspect);
-  const dist = Math.max(fitH, fitW) + d.z / 2;
-  const half = (dist - d.z / 2) * tan; // visible half-height at the model's front plane
+  const fitW = (w * 1.04) / 2 / (tan * aspect);
+  const dist = Math.max(fitH, fitW) + depth / 2;
+  const half = (dist - depth / 2) * tan; // visible half-height at the model's front plane
   const floor = c.y - d.y / 2;
   mv.cameraTarget = `${c.x}m ${floor + half * 0.94}m ${c.z}m`;
-  mv.cameraOrbit = `0deg 78deg ${dist}m`;
+  mv.cameraOrbit = `${AZIMUTH_DEG}deg ${POLAR_DEG}deg ${dist}m`;
   mv.jumpCameraToGoal();
 }
 
@@ -167,7 +175,7 @@ export function Pip({ stage, ref }: { stage: GrowthStage; ref?: Ref<PipHandle> }
           class="pip__model"
           src={stageModel(shown)}
           alt="Rosy the deer"
-          camera-orbit="0deg 78deg 112%"
+          camera-orbit={`${AZIMUTH_DEG}deg ${POLAR_DEG}deg 112%`}
           field-of-view={`${FOV_DEG}deg`}
           min-camera-orbit="auto auto 0m"
           max-camera-orbit="auto auto 1000m"
