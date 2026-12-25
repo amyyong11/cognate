@@ -14,7 +14,7 @@ export function Backdrop() {
 }
 
 /** A soft contact shadow under Rosy, so she sits on the 3D grass. */
-function GroundShadow() {
+export function GroundShadow() {
   return <span className="hero__shadow" aria-hidden="true" />;
 }
 
@@ -49,7 +49,7 @@ const GRASS_BLADES = (() => {
   return blades;
 })();
 
-function HeroGrass() {
+export function HeroGrass() {
   return (
     <svg className="hero__grass" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
       <defs>

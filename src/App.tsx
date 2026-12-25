@@ -3,6 +3,7 @@ import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, Topic
 import { Header } from './components/Header';
 import { Sidebar, type ConceptRowData } from './components/Sidebar';
 import { EvolutionMeter, ReplyBubble, SpeechBox, World } from './components/Scene';
+import { StatsPage } from './components/StatsPage';
 import { CardPopup, CardPopupReopen } from './components/CardPopup';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
@@ -39,6 +40,7 @@ export default function App() {
   const topic = entry?.topic ?? null;
   const progress = entry?.progress ?? null;
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false); // the topic stats page
 
   // Re-render once a minute so review times ("in 3 h", "Now") stay current.
   const [, setTick] = useState(0);
@@ -270,16 +272,30 @@ export default function App() {
       activeTopicId={save.activeTopicId}
       onSelectTopic={(id) => {
         setPickerOpen(false);
+        setStatsOpen(false);
         setSave((s) => ({ ...s, activeTopicId: id }));
       }}
-      onNewTopic={() => setPickerOpen(true)}
+      onNewTopic={() => {
+        setStatsOpen(false);
+        setPickerOpen(true);
+      }}
       onHome={() => {
         if (preview) previewExit();
+        setStatsOpen(false);
         setPickerOpen(true);
       }}
       onSettings={() => {}}
-      onPreview={topic && !pickerOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
+      onPreview={topic && !pickerOpen && !statsOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
       previewing={!!preview}
+      onStats={
+        topic && !pickerOpen
+          ? () => {
+              if (preview) previewExit();
+              setStatsOpen((o) => !o);
+            }
+          : undefined
+      }
+      statsOpen={statsOpen}
     />
   );
 
@@ -300,6 +316,15 @@ export default function App() {
   const shownStage = preview?.stage ?? progress.stage;
   // The chat is spoken in the meadow: Rosy's latest line beside her, the student's opposite.
   const lastSaid = (role: 'pip' | 'student') => [...chat.messages].reverse().find((m) => m.role === role)?.text ?? '';
+  if (statsOpen) {
+    return (
+      <div className="app">
+        {header}
+        <StatsPage topic={topic} progress={progress} now={now} pip={<Pip stage={progress.stage} />} />
+      </div>
+    );
+  }
+
   const outcomes = topic.concepts.flatMap((c) => progress.memory[c.id]?.history ?? []).sort((a, b) => a.at - b.at);
 
   return (
