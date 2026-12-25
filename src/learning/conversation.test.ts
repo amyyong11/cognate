@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Evaluation, KeyPoint, ProbeType } from '../../shared/types';
-import { initialConversation, nextMove, nextProbeType, type ConversationState } from './conversation';
+import { closingMove, initialConversation, nextMove, nextProbeType, type ConversationState } from './conversation';
 
 const KP: KeyPoint[] = [
   { id: 'kp1', label: 'why rereading felt like enough', detail: 'familiarity is not recall' },
@@ -27,14 +27,12 @@ describe('nextMove rules', () => {
   it('1. off topic → steer, even when there is also a misconception', () => {
     const d = nextMove(ev({ offTopic: true, misconception: 'x' }), state(), KP);
     expect(d.move).toEqual({ kind: 'steer' });
-    expect(d.ends).toBe(false);
     expect(d.state.probesUsed).toBe(0); // steering doesn't spend a probe
   });
 
   it('2. misconception → echo it', () => {
     const d = nextMove(ev({ misconception: 'rereading more fixes it' }), state(), KP);
     expect(d.move).toEqual({ kind: 'echo', misconception: 'rereading more fixes it' });
-    expect(d.ends).toBe(false);
   });
 
   it('2. misconception wins over teach-back when everything is covered', () => {
@@ -48,44 +46,39 @@ describe('nextMove rules', () => {
     expect(d.target?.id).toBe('kp2');
     expect(d.missing.map((k) => k.id)).toEqual(['kp2', 'kp3']);
     expect(d.state.probesUsed).toBe(1);
-    expect(d.ends).toBe(false);
   });
 
-  it('4. all covered → teach-back, and marks it pending', () => {
+  it('4. all covered → teach-back once, and marks it done', () => {
     const d = nextMove(ev({ covered: ['kp3', 'kp1', 'kp2'] }), state({ probesUsed: 3 }), KP);
     expect(d.move).toEqual({ kind: 'teachBack' });
     expect(d.target).toBeNull();
-    expect(d.state.teachBackPending).toBe(true);
-    expect(d.ends).toBe(false);
+    expect(d.state.teachBackDone).toBe(true);
   });
 
-  it('0. after a teach-back the next student message closes the card', () => {
-    const d = nextMove(ev({ covered: ['kp1', 'kp2', 'kp3'] }), state({ teachBackPending: true }), KP);
-    expect(d.move).toEqual({ kind: 'close' });
-    expect(d.ends).toBe(true);
-    expect(d.state.teachBackPending).toBe(false);
+  it('5. after the teach-back the conversation keeps going (discuss), it never ends on its own', () => {
+    const d = nextMove(ev({ covered: ['kp1', 'kp2', 'kp3'] }), state({ teachBackDone: true }), KP);
+    expect(d.move).toEqual({ kind: 'discuss' });
   });
 
-  it('0. close still applies if the student corrected Rosy with a misconception or went off topic', () => {
-    expect(nextMove(ev({ misconception: 'm' }), state({ teachBackPending: true }), KP).move.kind).toBe('close');
-    expect(nextMove(ev({ offTopic: true }), state({ teachBackPending: true }), KP).move.kind).toBe('close');
-  });
-
-  it('5. three probes used with points missing → wrap and end, reporting what is missing', () => {
+  it('5. out of probes with points missing → discuss, still reporting what is missing', () => {
     const d = nextMove(ev({ covered: ['kp1'] }), state({ probesUsed: 3, lastProbeType: 'contrast' }), KP);
-    expect(d.move).toEqual({ kind: 'wrap' });
-    expect(d.ends).toBe(true);
+    expect(d.move).toEqual({ kind: 'discuss' });
     expect(d.missing.map((k) => k.id)).toEqual(['kp2', 'kp3']);
   });
 
-  it('hard turn cap: wraps an endless off-topic / misconception loop', () => {
-    expect(nextMove(ev({ offTopic: true }), state({ studentTurns: 6 }), KP).move.kind).toBe('wrap');
-    expect(nextMove(ev({ misconception: 'm' }), state({ studentTurns: 6 }), KP).ends).toBe(true);
+  it('misconceptions and off-topic replies are still handled after the teach-back', () => {
+    expect(nextMove(ev({ misconception: 'm' }), state({ teachBackDone: true }), KP).move.kind).toBe('echo');
+    expect(nextMove(ev({ offTopic: true }), state({ teachBackDone: true }), KP).move.kind).toBe('steer');
   });
 
-  it('hard turn cap does not cut off a teach-back when everything is covered', () => {
-    const d = nextMove(ev({ covered: ['kp1', 'kp2', 'kp3'] }), state({ studentTurns: 6 }), KP);
-    expect(d.move.kind).toBe('teachBack');
+  it('a long chat never ends by itself', () => {
+    expect(nextMove(ev({ offTopic: true }), state({ studentTurns: 40 }), KP).move.kind).toBe('steer');
+    expect(nextMove(ev({ covered: ['kp1'] }), state({ studentTurns: 40, probesUsed: 3 }), KP).move.kind).toBe('discuss');
+  });
+
+  it('closing: thanks when everything was taught, otherwise wraps up with what is missing', () => {
+    expect(closingMove(KP, ['kp1', 'kp2', 'kp3'])).toEqual({ kind: 'close' });
+    expect(closingMove(KP, ['kp1'])).toEqual({ kind: 'wrap' });
   });
 
   it('unknown ids in covered are ignored', () => {
@@ -99,7 +92,7 @@ describe('probe rotation', () => {
   const probeSequence = (s: ConversationState, maxProbes: number) => {
     const types: ProbeType[] = [];
     for (let i = 0; i < maxProbes; i++) {
-      const d = nextMove(ev(), s, KP, { maxProbes, maxStudentTurns: 99 });
+      const d = nextMove(ev(), s, KP, { maxProbes });
       if (d.move.kind !== 'probe') break;
       types.push(d.move.probeType);
       s = d.state;
@@ -134,7 +127,7 @@ describe('probe rotation', () => {
 
   it('a new card starts fresh', () => {
     const s = initialConversation(4);
-    expect(s).toMatchObject({ probesUsed: 0, lastProbeType: null, whyHowUsed: false, teachBackPending: false, probeOffset: 4 });
+    expect(s).toMatchObject({ probesUsed: 0, lastProbeType: null, whyHowUsed: false, teachBackDone: false, probeOffset: 4 });
     expect(nextProbeType(s)).toBe('whyHow');
   });
 });

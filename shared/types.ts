@@ -102,7 +102,7 @@ export interface Card {
   anchor: string; // one concrete scenario/example/character the whole chat is about
   keyPoints: KeyPoint[]; // 2–4
   pipOpening: string; // Rosy's first line; introduces the anchor
-  source: 'ai' | 'template' | 'bundled';
+  source: 'ai' | 'template' | 'bundled' | 'student'; // student: written by hand on the review screen
   reason?: string; // copied from the slot
 }
 
@@ -163,8 +163,9 @@ export type PipMove =
   | { kind: 'echo'; misconception: string }
   | { kind: 'probe'; probeType: ProbeType }
   | { kind: 'teachBack' }
-  | { kind: 'wrap' }
-  | { kind: 'close' }; // after a teach-back: thank, absorb any correction, end
+  | { kind: 'discuss' } // open conversation: respond to whatever the student said
+  | { kind: 'wrap' } // the student ended the card with points still missing
+  | { kind: 'close' }; // the student ended the card and Rosy learned it all
 
 /** What the reply call sends: no hidden details, only labels. */
 export interface ReplyRequest {

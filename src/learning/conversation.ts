@@ -6,7 +6,8 @@ export interface ConversationState {
   probesUsed: number;
   lastProbeType: ProbeType | null;
   whyHowUsed: boolean;
-  teachBackPending: boolean;
+  /** Rosy has retold the idea once ("Did I get it right?"); after that the chat just flows. */
+  teachBackDone: boolean;
   /** Student messages so far, including the one just evaluated. */
   studentTurns: number;
   /** Where the probe rotation starts for this card (varies the probe types across cards). */
@@ -18,7 +19,7 @@ export function initialConversation(seed = 0): ConversationState {
     probesUsed: 0,
     lastProbeType: null,
     whyHowUsed: false,
-    teachBackPending: false,
+    teachBackDone: false,
     studentTurns: 0,
     probeOffset: Math.abs(Math.trunc(seed)) % PROBE_TYPES.length,
   };
@@ -33,8 +34,6 @@ export interface MoveDecision {
   target: KeyPoint | null;
   /** Key points not covered yet, in card order. */
   missing: KeyPoint[];
-  /** True when this move is Rosy's last message for the card. */
-  ends: boolean;
   state: ConversationState;
 }
 
@@ -55,14 +54,15 @@ export function nextProbeType(state: Pick<ConversationState, 'lastProbeType' | '
 }
 
 /**
- * Decide Rosy's next move from the latest evaluation. The first rule that applies wins:
- *  0. a teach-back is pending → close (the student's reply confirmed or corrected it; card ends)
- *  0b. hard turn cap reached with points still missing → wrap
+ * Decide Rosy's next move from the latest evaluation. The card is an open discussion:
+ * Rosy never ends it (the student does, with "I'm done teaching"; see closingMove).
+ * The first rule that applies wins:
  *  1. off topic → steer back to the anchor
  *  2. misconception → echo it, applied to the anchor
  *  3. key points missing and probes left → probe the first missing point
- *  4. all key points covered → teach-back ("Did I get it right?")
- *  5. out of probes → wrap (card ends; missing points are saved)
+ *  4. all key points covered, not retold yet → teach-back ("Did I get it right?")
+ *  5. otherwise → discuss: respond to whatever the student said, wondering about
+ *     what's still missing only where it fits
  */
 export function nextMove(
   ev: Evaluation,
@@ -73,27 +73,24 @@ export function nextMove(
   const covered = new Set(ev.covered);
   const missing = keyPoints.filter((k) => !covered.has(k.id));
   const target = missing[0] ?? null;
-  const decide = (move: PipMove, ends: boolean, next: ConversationState = state): MoveDecision => ({
-    move,
-    target,
-    missing,
-    ends,
-    state: next,
-  });
+  const decide = (move: PipMove, next: ConversationState = state): MoveDecision => ({ move, target, missing, state: next });
 
-  if (state.teachBackPending) return decide({ kind: 'close' }, true, { ...state, teachBackPending: false });
-  if (missing.length > 0 && state.studentTurns >= limits.maxStudentTurns) return decide({ kind: 'wrap' }, true);
-  if (ev.offTopic) return decide({ kind: 'steer' }, false);
-  if (ev.misconception) return decide({ kind: 'echo', misconception: ev.misconception }, false);
+  if (ev.offTopic) return decide({ kind: 'steer' });
+  if (ev.misconception) return decide({ kind: 'echo', misconception: ev.misconception });
   if (missing.length > 0 && state.probesUsed < limits.maxProbes) {
     const probeType = nextProbeType(state);
-    return decide({ kind: 'probe', probeType }, false, {
+    return decide({ kind: 'probe', probeType }, {
       ...state,
       probesUsed: state.probesUsed + 1,
       lastProbeType: probeType,
       whyHowUsed: state.whyHowUsed || probeType === 'whyHow',
     });
   }
-  if (missing.length === 0) return decide({ kind: 'teachBack' }, false, { ...state, teachBackPending: true });
-  return decide({ kind: 'wrap' }, true);
+  if (missing.length === 0 && !state.teachBackDone) return decide({ kind: 'teachBack' }, { ...state, teachBackDone: true });
+  return decide({ kind: 'discuss' });
+}
+
+/** Rosy's last line when the student ends the card: thanks if she learned it all, else wrap. */
+export function closingMove(keyPoints: KeyPoint[], covered: string[]): PipMove {
+  return keyPoints.every((k) => covered.includes(k.id)) ? { kind: 'close' } : { kind: 'wrap' };
 }

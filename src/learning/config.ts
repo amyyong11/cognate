@@ -38,10 +38,8 @@ export const HAND = {
 
 // ---------- Conversation with Rosy (src/learning/conversation.ts) ----------
 export const CONVERSATION = {
-  /** Probes allowed per card before Rosy wraps up. */
+  /** Guided follow-up questions per card; after these Rosy just discusses freely. */
   maxProbes: 3,
-  /** Hard cap so a chat always ends (off-topic or misconception loops). */
-  maxStudentTurns: 6,
 };
 
 // ---------- Growth stages ----------

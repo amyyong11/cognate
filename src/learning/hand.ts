@@ -96,6 +96,12 @@ export function buildDeck(topic: Topic, onBatch?: (cards: Card[]) => void): Prom
   return writeCards(topic, slots, [], { concepts: 'all', batchSize: LEVELS.length, onBatch });
 }
 
+/** The four cards (one per level) for one idea the student added on the review screen. */
+export function buildIdeaCards(topic: Topic, conceptId: string): Promise<Card[]> {
+  const slots: Slot[] = LEVELS.map((level) => ({ conceptId, level, kind: 'learn' as const, reason: 'Your idea' }));
+  return writeCards(topic, slots, [], { concepts: 'all', batchSize: LEVELS.length });
+}
+
 /** `inPlay`: the card being taught right now (its outcome isn't recorded yet), so it isn't repeated. */
 export async function buildHand(topic: Topic, progress: TopicProgress, inPlay?: Card | null): Promise<Card[]> {
   const slots = pickSlots(topic, progress);

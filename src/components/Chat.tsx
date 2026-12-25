@@ -48,19 +48,24 @@ function Notebook({ card, covered }: { card: Card; covered: string[] }) {
 
 const END_TEXT: Record<Exclude<ChatEnd, null>, string> = {
   'taught-back': 'Rosy learned it! Draw new cards to keep teaching.',
-  wrapped: "Rosy learned a lot, and it's still curious. Those ideas will come back in a later hand.",
+  wrapped: "Rosy learned a lot, and she's still curious. The bits she missed will come back in a later hand.",
 };
 
 /** Right side of the chat window: where the student teaches. */
 export function ChatInput({
   disabled,
   ended,
+  hasSpoken,
   onSend,
+  onDone,
   onDraw,
 }: {
   disabled: boolean;
   ended: ChatEnd;
+  /** Has the student said anything yet? Before that, finishing just skips the card. */
+  hasSpoken: boolean;
   onSend: (text: string) => void;
+  onDone: () => void;
   onDraw: () => void;
 }) {
   const [text, setText] = useState('');
@@ -103,7 +108,7 @@ export function ChatInput({
             rows={3}
             value={text}
             maxLength={2000}
-            placeholder="Teach Rosy in your own words, like you're explaining to a friend… (Enter to send, Shift+Enter for a new line)"
+            placeholder="Talk it through with Rosy: explain, give examples, ask what she thinks… (Enter to send, Shift+Enter for a new line)"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
           />
@@ -111,9 +116,15 @@ export function ChatInput({
             <button className="btn btn--primary btn--big" onClick={send} disabled={disabled || !text.trim()}>
               <SendIcon /> Send
             </button>
-            <button className="btn btn--cream" onClick={onDraw}>
-              Draw new cards
-            </button>
+            {hasSpoken ? (
+              <button className="btn btn--cream" onClick={onDone} disabled={disabled}>
+                I'm done teaching
+              </button>
+            ) : (
+              <button className="btn btn--cream" onClick={onDraw}>
+                Pick another card
+              </button>
+            )}
           </div>
         </>
       )}

@@ -361,7 +361,14 @@ export default function App() {
           ) : phase === 'chat' && chat.card ? (
             <section className="panel chat-window" aria-label="Teaching chat">
               <ChatPanel card={chat.card} covered={chat.covered} />
-              <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
+              <ChatInput
+                disabled={chat.thinking}
+                ended={chat.ended}
+                hasSpoken={chat.hasSpoken}
+                onSend={chat.send}
+                onDone={chat.wrapUp}
+                onDraw={drawNewCards}
+              />
             </section>
           ) : cardsOpen ? null : (
             <CardPopupReopen ready={!!hand} onOpen={() => setCardsOpen(true)} />

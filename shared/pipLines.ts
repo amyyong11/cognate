@@ -38,12 +38,16 @@ export function templatePipLine(req: Pick<ReplyRequest, 'move' | 'card' | 'targe
       break;
     case 'teachBack':
       return `Let me try! So it's about ${req.coveredLabels.map(lc).join(', and ')}. Did I get it right?`;
+    case 'discuss':
+      return req.missingLabels.length
+        ? `Ooh, I like talking about this with you! I keep wondering about ${lc(req.missingLabels[0])}. What do you think?`
+        : "That's so interesting! What else should I know about it?";
     case 'wrap':
       return req.missingLabels.length
         ? `I learned so much from you! I still wonder about ${lc(req.missingLabels[0])}. Maybe next time?`
         : 'I learned so much from you! Can we do this again sometime?';
     case 'close':
-      return 'Yay, thank you for teaching me! Can we learn more another time?';
+      return 'Yay, I think I really get it now. Thank you for teaching me!';
   }
   return `Can you tell me more about ${target}?`;
 }

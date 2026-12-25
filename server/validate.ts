@@ -96,7 +96,7 @@ export const FALLBACK_EVALUATION: Evaluation = {
 
 // ---------- /api/teach/reply ----------
 
-const MOVE_KINDS = ['steer', 'echo', 'probe', 'teachBack', 'wrap', 'close'];
+const MOVE_KINDS = ['steer', 'echo', 'probe', 'teachBack', 'discuss', 'wrap', 'close'];
 
 export function parseReplyRequest(body: unknown): ReplyRequest | null {
   const b = body as Partial<ReplyRequest> | null;

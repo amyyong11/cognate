@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import type { Card as CardData, Topic } from '../../shared/types';
+import type { Card as CardData, Concept, KeyPoint, Level, Topic } from '../../shared/types';
 import { LEVELS } from '../../shared/types';
 import { LEVEL_META } from '../learning/config';
-import { buildDeck } from '../learning/hand';
+import { buildDeck, buildIdeaCards } from '../learning/hand';
 import { CardBack, CardFront } from './Card';
+import { PlusIcon } from './icons';
 
 /**
  * One deck per draft topic, so a remount (or React's dev double-run) doesn't pay for it
@@ -35,10 +36,41 @@ function deckFor(topic: Topic): DeckJob {
 }
 
 interface Draft {
+  level: Level;
   prompt: string;
   pipOpening: string;
-  goal: string;
+  /** What a good explanation covers, one per line: the card's key points (what Rosy grades). */
+  points: string;
 }
+
+const MAX_POINTS = 4;
+/** The card writer takes at most 12 ideas per topic. */
+const MAX_IDEAS = 12;
+const lines = (s: string) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+const toDraft = (c: CardData): Draft => ({
+  level: c.level,
+  prompt: c.prompt,
+  pipOpening: c.pipOpening,
+  points: c.keyPoints.map((k) => k.label).join('\n'),
+});
+
+/** Key points from the student's lines, keeping the hidden detail of any point left unchanged. */
+function toKeyPoints(points: string, old: KeyPoint[] = []): KeyPoint[] {
+  return lines(points)
+    .slice(0, MAX_POINTS)
+    .map((label, i) => {
+      const same = old.find((k) => k.label === label);
+      return { id: `kp${i + 1}`, label, detail: same?.detail ?? label };
+    });
+}
+
+let added = 0;
+const newCardId = () => `mine-${Date.now().toString(36)}-${added++}`;
 
 /**
  * After the AI reads the student's notes or file: every card made from them, as the
@@ -57,19 +89,31 @@ export function ConceptReview({
   onStart: (topic: Topic) => void;
 }) {
   const [title, setTitle] = useState(topic.title);
+  /** The AI's ideas plus any the student added. */
+  const [allConcepts, setAllConcepts] = useState<Concept[]>(topic.concepts);
   const [conceptIds, setConceptIds] = useState(() => topic.concepts.map((c) => c.id));
+  /** Ideas the student added whose cards are still being written. */
+  const [writingIdeas, setWritingIdeas] = useState<Set<string>>(() => new Set());
+  const [newIdea, setNewIdea] = useState<{ name: string; summary: string } | null>(null);
+  const addedIdeasRef = useRef(new Set<string>());
   const [cards, setCards] = useState<CardData[]>(() => deckFor(topic).cards);
   const [ready, setReady] = useState(() => deckFor(topic).done);
   const deck = ready ? cards : null;
   const total = topic.concepts.length * LEVELS.length;
-  const [editing, setEditing] = useState<{ card: CardData; draft: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ card: CardData; draft: Draft; isNew?: boolean } | null>(null);
   const [edited, setEdited] = useState<Set<string>>(() => new Set());
+  /** Cards the student deleted, so a late batch doesn't bring them back. */
+  const deletedRef = useRef(new Set<string>());
 
   useEffect(() => {
     const job = deckFor(topic);
     const listen = (c: CardData[], done: boolean) => {
       // Keep any card the student already edited while the rest were being written.
-      setCards((prev) => c.map((x) => prev.find((p) => p.id === x.id) ?? x));
+      // Keep the student's own cards and deletions too.
+      setCards((prev) => [
+        ...c.filter((x) => !deletedRef.current.has(x.id)).map((x) => prev.find((p) => p.id === x.id) ?? x),
+        ...prev.filter((p) => p.source === 'student' || addedIdeasRef.current.has(p.conceptId)),
+      ]);
       setReady(done);
     };
     listen(job.cards, job.done);
@@ -79,25 +123,95 @@ export function ConceptReview({
     };
   }, [topic]);
 
-  const concepts = topic.concepts.filter((c) => conceptIds.includes(c.id));
-  const cardCount = concepts.length * LEVELS.length;
+  const concepts = allConcepts.filter((c) => conceptIds.includes(c.id));
+  const busy = !ready || writingIdeas.size > 0;
+
+  function addIdea(e: FormEvent) {
+    e.preventDefault();
+    if (!newIdea?.name.trim() || !newIdea.summary.trim()) return;
+    const name = newIdea.name.trim();
+    const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'idea';
+    let id = base;
+    for (let n = 2; allConcepts.some((c) => c.id === id); n++) id = `${base}-${n}`;
+    const last = concepts[concepts.length - 1];
+    const concept: Concept = {
+      id,
+      name,
+      summary: newIdea.summary.trim(),
+      prerequisites: last ? [last.id] : [],
+      misconceptions: [],
+    };
+    const nextConcepts = [...allConcepts, concept];
+    addedIdeasRef.current.add(id);
+    setAllConcepts(nextConcepts);
+    setConceptIds((ids) => [...ids, id]);
+    setNewIdea(null);
+    setWritingIdeas((w) => new Set(w).add(id));
+    // Rosy writes its four cards like the others (templates if the AI can't).
+    buildIdeaCards({ ...topic, concepts: nextConcepts }, id).then((made) => {
+      setCards((cs) => [...cs, ...made]);
+      setWritingIdeas((w) => {
+        const n = new Set(w);
+        n.delete(id);
+        return n;
+      });
+    });
+  }
+  const keptCards = cards.filter((c) => conceptIds.includes(c.conceptId));
+  const cardCount = ready ? keptCards.length : concepts.length * LEVELS.length;
 
   function removeIdea(id: string) {
     setConceptIds((ids) => ids.filter((x) => x !== id));
   }
 
-  function save(card: CardData, d: Draft) {
-    setCards((cs) =>
-      cs.map((c) =>
-        c.id === card.id ? { ...c, prompt: d.prompt.trim(), pipOpening: d.pipOpening.trim(), goal: d.goal.trim() } : c,
-      ),
-    );
-    setEdited((s) => new Set(s).add(card.id));
+  function addCard(conceptId: string) {
+    const card: CardData = {
+      id: newCardId(),
+      conceptId,
+      level: 'recall',
+      kind: 'learn',
+      prompt: '',
+      goal: '',
+      anchor: '',
+      keyPoints: [],
+      pipOpening: '',
+      source: 'student',
+      reason: 'You added this card',
+    };
+    setEditing({ card, draft: toDraft(card), isNew: true });
+  }
+
+  function save(card: CardData, d: Draft, isNew?: boolean) {
+    const prompt = d.prompt.trim();
+    const pipOpening = d.pipOpening.trim() || prompt;
+    const keyPoints = toKeyPoints(d.points, card.keyPoints);
+    const pointsChanged = keyPoints.map((k) => k.label).join('|') !== card.keyPoints.map((k) => k.label).join('|');
+    const next: CardData = {
+      ...card,
+      level: d.level,
+      prompt,
+      pipOpening,
+      keyPoints,
+      // A hand-written card's scenario is Rosy's opening; its goal is to cover the points.
+      anchor: card.anchor || pipOpening,
+      goal: !card.goal || pointsChanged ? `Explain: ${keyPoints.map((k) => k.label).join('; ')}.` : card.goal,
+    };
+    if (isNew) setCards((cs) => [...cs, next]);
+    else {
+      setCards((cs) => cs.map((c) => (c.id === card.id ? next : c)));
+      setEdited((s) => new Set(s).add(card.id));
+    }
+    setEditing(null);
+  }
+
+  function remove(card: CardData) {
+    deletedRef.current.add(card.id);
+    setCards((cs) => cs.filter((c) => c.id !== card.id));
     setEditing(null);
   }
 
   function start() {
-    if (!deck) return;
+    if (!deck || busy) return;
     const keep = new Set(conceptIds);
     onStart({
       ...topic,
@@ -114,8 +228,9 @@ export function ConceptReview({
         {deck ? 'Your cards are ready' : 'Rosy is making your cards…'}
       </h1>
       <p className="review__lead">
-        {cardCount} cards from <strong>{sourceLabel}</strong>: {concepts.length} {concepts.length === 1 ? 'idea' : 'ideas'},
-        each at four levels. {deck ? 'Tap any card to change it.' : 'This can take up to a minute.'}
+        {cardCount} cards from <strong>{sourceLabel}</strong> across {concepts.length}{' '}
+        {concepts.length === 1 ? 'idea' : 'ideas'}.{' '}
+        {ready ? 'Tap any card to change it, or add your own.' : 'This can take up to a minute.'}
       </p>
 
       {!deck && (
@@ -167,50 +282,126 @@ export function ConceptReview({
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                className="link-btn idea__remove"
-                disabled={conceptIds.length <= 1}
-                aria-label={`Remove ${c.name} and its cards`}
-                onClick={() => removeIdea(c.id)}
-              >
-                Remove
-              </button>
+              <div className="deck__tools">
+                <button
+                  type="button"
+                  className="btn btn--cream deck__add"
+                  aria-label={`Add a card for ${c.name}`}
+                  onClick={() => addCard(c.id)}
+                >
+                  <PlusIcon size={13} /> Add a card
+                </button>
+                <button
+                  type="button"
+                  className="link-btn idea__remove"
+                  disabled={conceptIds.length <= 1}
+                  aria-label={`Remove ${c.name} and its cards`}
+                  onClick={() => removeIdea(c.id)}
+                >
+                  Remove idea
+                </button>
+              </div>
             </div>
             <div className="deck__row">
-              {LEVELS.map((level, j) => {
-                const card = cards.find((d) => d.conceptId === c.id && d.level === level);
-                return card ? (
+              {LEVELS.flatMap((level, j) => {
+                const here = cards.filter((d) => d.conceptId === c.id && d.level === level);
+                if (!here.length) {
+                  return ready && !writingIdeas.has(c.id)
+                    ? []
+                    : [
+                        <div
+                          key={level}
+                          className="deck-card is-waiting"
+                          role="status"
+                          aria-label={`Writing the ${LEVEL_META[level].name} card for ${c.name}`}
+                          style={{ '--lvl': LEVEL_META[level].color } as CSSProperties}
+                        >
+                          <CardBack />
+                          <span className="deck-card__level" aria-hidden="true">
+                            {LEVEL_META[level].name}
+                          </span>
+                          <span className="deck-card__loading" aria-hidden="true">
+                            <span className="spinner" />
+                            Writing…
+                          </span>
+                        </div>,
+                      ];
+                }
+                return here.map((card, k) => (
                   <button
-                    key={level}
+                    key={card.id}
                     type="button"
                     className="deck-card"
-                    style={{ '--deal-delay': `${(i * 4 + j) * 40}ms` } as CSSProperties}
+                    style={{ '--deal-delay': `${(j + k) * 60}ms` } as CSSProperties}
                     aria-label={`Edit the ${LEVEL_META[level].name} card for ${c.name}: ${card.prompt}`}
-                    onClick={() => setEditing({ card, draft: { prompt: card.prompt, pipOpening: card.pipOpening, goal: card.goal } })}
+                    onClick={() => setEditing({ card, draft: toDraft(card) })}
                   >
                     <CardFront card={card} />
-                    {edited.has(card.id) && <span className="deck-card__edited">Edited</span>}
+                    {card.source === 'student' ? (
+                      <span className="deck-card__edited">Yours</span>
+                    ) : (
+                      edited.has(card.id) && <span className="deck-card__edited">Edited</span>
+                    )}
                     <span className="deck-card__hint" aria-hidden="true">
                       Edit
                     </span>
                   </button>
-                ) : (
-                  <div key={level} className="deck-card is-waiting" aria-hidden="true">
-                    <CardBack />
-                  </div>
-                );
+                ));
               })}
             </div>
           </li>
         ))}
       </ol>
 
+      {newIdea ? (
+        <form className="deck__new-idea" onSubmit={addIdea}>
+          <h2 className="idea__name">Add an idea</h2>
+          <label className="idea__label" htmlFor="new-idea-name">
+            Idea
+          </label>
+          <input
+            id="new-idea-name"
+            className="field"
+            autoFocus
+            maxLength={80}
+            placeholder="e.g. Limiting factors"
+            value={newIdea.name}
+            onChange={(e) => setNewIdea({ ...newIdea, name: e.target.value })}
+          />
+          <label className="idea__label" htmlFor="new-idea-summary">
+            What it means <span className="muted">(two or three accurate sentences; Rosy is graded against this)</span>
+          </label>
+          <textarea
+            id="new-idea-summary"
+            className="field idea__area"
+            rows={3}
+            maxLength={800}
+            placeholder="e.g. The rate of photosynthesis is held back by whichever input is in shortest supply: light, carbon dioxide or warmth."
+            value={newIdea.summary}
+            onChange={(e) => setNewIdea({ ...newIdea, summary: e.target.value })}
+          />
+          <div className="idea__actions">
+            <button type="button" className="link-btn" onClick={() => setNewIdea(null)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn--primary" disabled={!newIdea.name.trim() || !newIdea.summary.trim()}>
+              Add idea and make its cards
+            </button>
+          </div>
+        </form>
+      ) : (
+        concepts.length < MAX_IDEAS && (
+          <button type="button" className="deck__add-idea" onClick={() => setNewIdea({ name: '', summary: '' })}>
+            <PlusIcon size={16} /> Add an idea
+          </button>
+        )
+      )}
+
       <div className="picker__actions">
         <button type="button" className="btn btn--cream" onClick={onBack}>
           Back to my notes
         </button>
-        <button type="button" className="btn btn--primary btn--big" disabled={!deck} onClick={start}>
+        <button type="button" className="btn btn--primary btn--big" disabled={!deck || busy} onClick={start}>
           Start teaching Rosy
         </button>
       </div>
@@ -219,10 +410,12 @@ export function ConceptReview({
         <CardEditor
           card={editing.card}
           draft={editing.draft}
-          ideaName={topic.concepts.find((c) => c.id === editing.card.conceptId)?.name ?? ''}
+          ideaName={allConcepts.find((c) => c.id === editing.card.conceptId)?.name ?? ''}
           onChange={(draft) => setEditing({ ...editing, draft })}
           onCancel={() => setEditing(null)}
-          onSave={() => save(editing.card, editing.draft)}
+          isNew={editing.isNew}
+          onSave={() => save(editing.card, editing.draft, editing.isNew)}
+          onDelete={editing.isNew ? undefined : () => remove(editing.card)}
         />
       )}
     </section>
@@ -234,21 +427,26 @@ function CardEditor({
   card,
   draft,
   ideaName,
+  isNew,
   onChange,
   onCancel,
   onSave,
+  onDelete,
 }: {
   card: CardData;
   draft: Draft;
   ideaName: string;
+  isNew?: boolean;
   onChange: (d: Draft) => void;
   onCancel: () => void;
   onSave: () => void;
+  onDelete?: () => void;
 }) {
   const firstRef = useRef<HTMLTextAreaElement>(null);
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
-  const ok = !!draft.prompt.trim() && !!draft.pipOpening.trim() && !!draft.goal.trim();
+  const pointCount = lines(draft.points).length;
+  const ok = !!draft.prompt.trim() && pointCount >= 1 && pointCount <= MAX_POINTS;
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -270,15 +468,26 @@ function CardEditor({
     <div className="card-editor" role="dialog" aria-modal="true" aria-labelledby="card-editor-title" onClick={onCancel}>
       <form className="panel card-editor__panel" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
         <div className="card-editor__preview">
-          <CardFront card={{ ...card, prompt: draft.prompt || ' ' }} />
+          <CardFront card={{ ...card, level: draft.level, prompt: draft.prompt || 'Your question…' }} />
         </div>
         <div className="card-editor__fields">
           <h2 id="card-editor-title" className="card-editor__title">
-            {LEVEL_META[card.level].name} card: {ideaName}
+            {isNew ? `New card: ${ideaName}` : `${LEVEL_META[card.level].name} card: ${ideaName}`}
           </h2>
-          <p className="muted">{LEVEL_META[card.level].blurb}</p>
+          {isNew ? (
+            <fieldset className="levels card-editor__levels">
+              <legend className="idea__label">Level</legend>
+              {LEVELS.map((l) => (
+                <label key={l} className={'level-opt' + (draft.level === l ? ' is-active' : '')} title={LEVEL_META[l].blurb}>
+                  <input type="radio" name="ce-level" checked={draft.level === l} onChange={() => onChange({ ...draft, level: l })} />
+                  {LEVEL_META[l].name}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          <p className="muted">{LEVEL_META[draft.level].blurb}</p>
           <label className="idea__label" htmlFor="ce-prompt">
-            On the card
+            On the card <span className="muted">(the question you'll teach)</span>
           </label>
           <textarea
             id="ce-prompt"
@@ -290,33 +499,40 @@ function CardEditor({
             onChange={(e) => onChange({ ...draft, prompt: e.target.value })}
           />
           <label className="idea__label" htmlFor="ce-opening">
-            Rosy's first question
+            Rosy's first question {isNew && <span className="muted">(optional)</span>}
           </label>
           <textarea
             id="ce-opening"
             className="field idea__area"
-            rows={3}
+            rows={isNew ? 2 : 3}
             maxLength={400}
+            placeholder={isNew ? 'e.g. "My friend says plants eat soil. Is that true?"' : undefined}
             value={draft.pipOpening}
             onChange={(e) => onChange({ ...draft, pipOpening: e.target.value })}
           />
-          <label className="idea__label" htmlFor="ce-goal">
-            A good explanation… <span className="muted">(what you're marked on)</span>
+          <label className="idea__label" htmlFor="ce-points">
+            A good explanation covers… <span className="muted">(one per line, up to {MAX_POINTS}; Rosy checks for these)</span>
           </label>
           <textarea
-            id="ce-goal"
+            id="ce-points"
             className="field idea__area"
-            rows={2}
-            maxLength={400}
-            value={draft.goal}
-            onChange={(e) => onChange({ ...draft, goal: e.target.value })}
+            rows={3}
+            placeholder={'e.g. Plants make their own food\nThey use light, water and carbon dioxide'}
+            value={draft.points}
+            onChange={(e) => onChange({ ...draft, points: e.target.value })}
           />
+          {pointCount > MAX_POINTS && <p className="picker__note is-warn">Keep it to {MAX_POINTS} points.</p>}
           <div className="idea__actions">
+            {onDelete && (
+              <button type="button" className="link-btn idea__remove card-editor__delete" onClick={onDelete}>
+                Delete card
+              </button>
+            )}
             <button type="button" className="link-btn" onClick={onCancel}>
               Cancel
             </button>
             <button type="submit" className="btn btn--primary" disabled={!ok}>
-              Save card
+              {isNew ? 'Add card' : 'Save card'}
             </button>
           </div>
         </div>
