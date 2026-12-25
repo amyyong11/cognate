@@ -10,7 +10,7 @@ import { TopicPicker } from './components/TopicPicker';
 import { GrowthPreview } from './components/GrowthPreview';
 import { DebugPanel, DebugSection } from './components/DebugPanel';
 import { Pip, type PipHandle } from './pip/Pip';
-import { LEVEL_META, MAX_STAGE, STAGE_BLURBS, STAGE_NAMES } from './learning/config';
+import { LEVEL_META, MAX_STAGE, STAGE_NAMES } from './learning/config';
 import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
 import { gameNow, isDue, reviewQueue } from './learning/memory';
 import { buildHand, handIsStale } from './learning/hand';
@@ -341,9 +341,7 @@ export default function App() {
         stage={shownStage}
         stats={<Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />}
         speech={
-          preview ? (
-            <SpeechBox text={STAGE_BLURBS[preview.stage]} />
-          ) : phase === 'chat' ? (
+          preview ? null : phase === 'chat' ? (
             <SpeechBox text={lastSaid('pip')} thinking={chat.thinking} />
           ) : (
             <SpeechBox text={hand ? "Pick a card! Whatever you draw, that's what you'll teach me." : 'Shuffle, shuffle… get ready to pick!'} />

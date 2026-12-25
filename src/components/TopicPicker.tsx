@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import type { SourceFile, StudentLevel, Topic } from '../../shared/types';
+import type { Card, SourceFile, StudentLevel, Topic } from '../../shared/types';
 import { ApiError, CancelledError, setupTopic } from '../api/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 import { makeTopicId } from '../state/store';
@@ -16,6 +16,11 @@ function sampleTopic(level: StudentLevel): Topic {
     title: 'Algorithms',
     level,
     concepts: bundledAlgorithms.concepts,
+    // The sample's 20 cards (every idea at every level) are written in advance, so the
+    // review screen shows them straight away instead of asking the AI to write them.
+    deck: bundledAlgorithms.cards.map(
+      (c): Card => ({ ...(c as Omit<Card, 'kind' | 'source'>), kind: 'learn', source: 'bundled', reason: 'From the sample notes' }),
+    ),
     createdAt: Date.now(),
   };
 }

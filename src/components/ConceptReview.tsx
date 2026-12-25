@@ -19,6 +19,10 @@ interface DeckJob {
 const decks = new WeakMap<Topic, DeckJob>();
 function deckFor(topic: Topic): DeckJob {
   let job = decks.get(topic);
+  if (!job && topic.deck?.length) {
+    // Written in advance (the sample notes): nothing to wait for.
+    decks.set(topic, (job = { cards: topic.deck, total: topic.deck.length, done: true, listeners: new Set() }));
+  }
   if (!job) {
     const j: DeckJob = { cards: [], total: topic.concepts.length * LEVELS.length, done: false, listeners: new Set() };
     const tell = () => j.listeners.forEach((l) => l(j.cards, j.done));
