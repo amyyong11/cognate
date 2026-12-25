@@ -64,11 +64,31 @@
   --pip-bubble: #e2f3ea;
   --pip-bubble-border: #8cc7a7;
 
-  /* Depth levels (white text passes contrast on all four) */
-  --lvl-recall: #2f64a8;
-  --lvl-explain: #1f7a6e;
-  --lvl-connect: #6f43a8;
-  --lvl-apply: #a85a16;
+  /* Depth levels: one lilac family, pale to deep as the level deepens
+     (pale lilac → lilac → violet → deep plum). Each has an ink (text on the colour) and a
+     text shade (the colour as text on cream). Every ink passes contrast (5.5 to 11.9), and
+     neighbours differ in lightness, so they stay apart for every kind of colour vision. */
+  --lvl-recall: #e4d4f4; /* pale lilac */
+  --lvl-recall-ink: #3a2350;
+  --lvl-recall-text: #7a5aa8;
+  --lvl-explain: #b597dc; /* lilac */
+  --lvl-explain-ink: #2a1840;
+  --lvl-explain-text: #6a4b9a;
+  --lvl-connect: #7d55b4; /* violet */
+  --lvl-connect-ink: #ffffff;
+  --lvl-connect-text: #7d55b4;
+  --lvl-apply: #45286b; /* deep plum */
+  --lvl-apply-ink: #ffffff;
+  --lvl-apply-text: #45286b;
+
+  /* Cards: every card face is the same lavender with the same deep plum text (8.4:1).
+     The level is told by the tag on the card; the colours above still mark levels in the
+     sidebar meters, legend and stats. */
+  --card: #cbb6ec;
+  --card-ink: #2e1a47;
+
+  /* Warnings (over a limit, remove, due for review): a rust red, kept apart from the levels. */
+  --warn: #a8461c;
 
   /* Shape */
   --r-sm: 12px;

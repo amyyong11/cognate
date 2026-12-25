@@ -124,7 +124,7 @@ button:disabled {
   padding: 3px 12px;
   border-radius: 999px;
   background: #fff;
-  color: var(--lvl, var(--text));
+  color: var(--lvl-text, var(--lvl, var(--text)));
   font-family: var(--font-head);
   font-size: 0.85rem;
   letter-spacing: 0.02em;

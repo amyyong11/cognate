@@ -7,6 +7,8 @@ interface Props {
   cards: CardData[] | null; // null while the hand is still being written
   onPick: (card: CardData) => void;
   onClose: () => void;
+  /** The name of a card's idea, shown on its face. */
+  ideaName?: (conceptId: string) => string | undefined;
 }
 
 /** How long the chosen card shows its face before the popup goes and the chat starts. */
@@ -30,7 +32,7 @@ function fan(i: number, n: number): CSSProperties {
  * burst of gold rays; picking one sends it to the centre, flips it to show the
  * prompt, the rest drop away, and the popup closes into the chat.
  */
-export function CardPopup({ cards, onPick, onClose }: Props) {
+export function CardPopup({ cards, onPick, onClose, ideaName }: Props) {
   const reduced = useReducedMotion();
   const [chosen, setChosen] = useState<{ card: CardData; dx: number; dy: number } | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -97,6 +99,7 @@ export function CardPopup({ cards, onPick, onClose }: Props) {
                     <Card
                       card={c}
                       faceUp={isChosen}
+                      idea={ideaName?.(c.conceptId)}
                       disabled={!!chosen}
                       onPick={() => pick(c, handRef.current!.children[i] as HTMLElement)}
                     />

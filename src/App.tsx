@@ -376,7 +376,12 @@ export default function App() {
         }
       />
       {!preview && phase === 'pick' && cardsOpen && (
-        <CardPopup cards={hand} onPick={pickCard} onClose={() => setCardsOpen(false)} />
+        <CardPopup
+          cards={hand}
+          onPick={pickCard}
+          onClose={() => setCardsOpen(false)}
+          ideaName={(id) => topic?.concepts.find((c) => c.id === id)?.name}
+        />
       )}
 
       <DebugPanel>

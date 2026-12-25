@@ -314,7 +314,6 @@ export function ConceptReview({
                           className="deck-card is-waiting"
                           role="status"
                           aria-label={`Writing the ${LEVEL_META[level].name} card for ${c.name}`}
-                          style={{ '--lvl': LEVEL_META[level].color } as CSSProperties}
                         >
                           <CardBack />
                           <span className="deck-card__level" aria-hidden="true">
@@ -336,7 +335,7 @@ export function ConceptReview({
                     aria-label={`Edit the ${LEVEL_META[level].name} card for ${c.name}: ${card.prompt}`}
                     onClick={() => setEditing({ card, draft: toDraft(card) })}
                   >
-                    <CardFront card={card} />
+                    <CardFront card={card} idea={c.name} />
                     {card.source === 'student' ? (
                       <span className="deck-card__edited">Yours</span>
                     ) : (
@@ -468,7 +467,7 @@ function CardEditor({
     <div className="card-editor" role="dialog" aria-modal="true" aria-labelledby="card-editor-title" onClick={onCancel}>
       <form className="panel card-editor__panel" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
         <div className="card-editor__preview">
-          <CardFront card={{ ...card, level: draft.level, prompt: draft.prompt || 'Your question…' }} />
+          <CardFront card={{ ...card, level: draft.level, prompt: draft.prompt || 'Your question…' }} idea={ideaName} />
         </div>
         <div className="card-editor__fields">
           <h2 id="card-editor-title" className="card-editor__title">

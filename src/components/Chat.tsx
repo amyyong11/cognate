@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { Card } from '../../shared/types';
-import { LEVEL_META } from '../learning/config';
+import { LEVEL_META, levelVars } from '../learning/config';
 import type { ChatEnd } from '../state/useChat';
 import { CheckIcon, ClockIcon, SendIcon } from './icons';
 
@@ -9,7 +9,7 @@ import { CheckIcon, ClockIcon, SendIcon } from './icons';
 export function ChatPanel({ card, covered }: { card: Card; covered: string[] }) {
   const meta = LEVEL_META[card.level];
   return (
-    <div className="chat" style={{ '--lvl': meta.color } as CSSProperties}>
+    <div className="chat" style={levelVars(card.level) as CSSProperties}>
       <div className="chat__card">
         <span className="level-pill">{meta.name}</span>
         {card.kind === 'review' && (

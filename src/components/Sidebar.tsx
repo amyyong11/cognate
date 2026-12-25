@@ -21,7 +21,7 @@ export function Sidebar({ rows, reviews, now }: { rows: ConceptRowData[]; review
           <li key={concept.id} className="concept-row">
             <div className="concept-row__top">
               <span className="concept-row__name">{concept.name}</span>
-              <span className="concept-row__level" style={{ color: LEVEL_META[level].color }}>
+              <span className="concept-row__level" style={{ color: LEVEL_META[level].text }}>
                 {LEVEL_META[level].name}
               </span>
             </div>

@@ -305,6 +305,7 @@
   width: 11px;
   height: 11px;
   border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(42 24 64 / 0.3); /* so the palest level still shows on cream */
 }
 
 /* ================= Meadow pieces ================= */
@@ -741,8 +742,9 @@
 
 .card-face--front {
   transform: rotateY(180deg);
-  background: var(--lvl);
-  color: #fff;
+  background: var(--card);
+  color: var(--card-ink);
+  --lvl-text: var(--card-ink); /* the level tag's text */
   box-shadow: var(--rim), 0 0 18px rgb(243 215 126 / 0.55), 0 5px 0 rgb(0 0 0 / 0.25);
   padding: 12px;
   display: flex;
@@ -751,28 +753,12 @@
   text-align: left;
 }
 
-.card-front__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
 .card-front__prompt {
-  font-family: var(--font-head);
-  font-size: 0.95rem;
-  line-height: 1.25;
-}
-
-.card-front__drew {
-  font-size: 1rem;
-  opacity: 0.9;
-}
-
-.card-front__cta {
-  margin-top: auto;
-  font-family: var(--font-head);
-  color: var(--gold-hi);
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 8.6cqw;
+  line-height: 1.28;
 }
 
 .card-face--front.is-big {
@@ -781,9 +767,6 @@
   gap: 14px;
 }
 
-.card-face--front.is-big .card-front__prompt {
-  font-size: 1.6rem;
-}
 
 .review-tag {
   display: inline-flex;
@@ -952,7 +935,7 @@
 .chat-window .chat__card .level-pill {
   flex: none;
   background: var(--lvl);
-  color: #fff;
+  color: var(--lvl-ink, #fff);
 }
 .chat-window .chat__prompt {
   font-size: 1rem;
@@ -1034,7 +1017,7 @@
   gap: 8px 10px;
   padding: 10px 14px;
   background: var(--lvl);
-  color: #fff;
+  color: var(--lvl-ink, #fff);
   border-bottom: 3px solid var(--gold);
 }
 
@@ -1275,7 +1258,7 @@
 }
 
 .counter.is-over {
-  color: var(--lvl-apply);
+  color: var(--warn);
 }
 
 .picker__label {
@@ -1296,7 +1279,7 @@
 }
 
 .is-warn {
-  color: var(--lvl-apply);
+  color: var(--warn);
 }
 
 .levels {
@@ -1462,7 +1445,7 @@
 }
 
 .attachment__remove {
-  color: var(--lvl-apply);
+  color: var(--warn);
 }
 
 .or-divider {
@@ -1742,14 +1725,14 @@
   flex-wrap: wrap;
   gap: 10px;
   /* four cards across; extra cards wrap to the next line */
-  width: calc(4 * 138px + 3 * 10px);
+  width: calc(4 * 152px + 3 * 10px);
 }
 
 /* A card lying face up on the table: the real card front, not flipped. */
 .deck-card {
   position: relative;
-  width: 138px;
-  height: 196px;
+  width: 152px;
+  height: 228px;
   padding: 0;
   border: none;
   background: none;
@@ -1760,12 +1743,8 @@
 
 .deck-card .card-face {
   transform: none;
-  padding: 10px;
 }
 
-.deck-card .card-front__prompt {
-  font-size: 0.86rem;
-}
 
 button.deck-card:hover,
 button.deck-card:focus-visible {
@@ -1867,8 +1846,8 @@ button.deck-card:focus-visible .deck-card__hint {
   translate: -50% 0;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--lvl);
-  color: #fff;
+  background: var(--card);
+  color: var(--card-ink);
   font: 400 0.75rem var(--font-head);
   white-space: nowrap;
 }
@@ -1974,7 +1953,7 @@ button.deck-card:focus-visible .deck-card__hint {
 }
 
 .idea__remove {
-  color: var(--lvl-apply);
+  color: var(--warn);
 }
 
 .link-btn:disabled {
@@ -2031,12 +2010,6 @@ button.deck-card:focus-visible .deck-card__hint {
 
 .card-editor__preview .card-face {
   transform: none;
-  padding: 16px;
-  gap: 12px;
-}
-
-.card-editor__preview .card-front__prompt {
-  font-size: 1.2rem;
 }
 
 .card-editor__fields {
@@ -2115,6 +2088,47 @@ button.deck-card:focus-visible .deck-card__hint {
     radial-gradient(circle at 50% 45%, rgb(243 215 126 / 0.14), transparent 60%) padding-box,
     linear-gradient(var(--choc), var(--choc)) padding-box,
     var(--gold-grad) border-box;
+}
+
+/* Cards: royal and shiny. Gold gradient trim with the raised rim, a soft gold glow, and on
+   the front a glassy lip along the top edge and a sheen in the empty bottom corner, kept
+   away from the writing so the text keeps its full contrast. The colour deepens downward. */
+.card-face--front {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 9px) padding-box,
+    linear-gradient(325deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.06) 22%, transparent 23%) padding-box,
+    linear-gradient(180deg, var(--card) 45%, color-mix(in oklab, var(--card) 88%, #1a0b2e)) padding-box,
+    var(--gold-grad) border-box;
+  box-shadow: var(--rim), 0 0 16px rgb(243 215 126 / 0.45), 0 5px 0 rgb(0 0 0 / 0.25);
+}
+.card-face--back {
+  background:
+    radial-gradient(circle at 50% 45%, rgb(243 215 126 / 0.14), transparent 60%) padding-box,
+    linear-gradient(155deg, rgb(255 255 255 / 0.12) 0%, transparent 35%) padding-box,
+    linear-gradient(var(--choc), var(--choc)) padding-box,
+    var(--gold-grad) border-box;
+}
+
+/* A streak of light sweeps across a card when you point at it. */
+.card-face::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 40%, rgb(255 248 220 / 0.55) 50%, transparent 60%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+button.deck-card:hover .card-face::after,
+button.deck-card:focus-visible .card-face::after,
+.card-popup__slot:has(.card:not(:disabled)):hover .card-face::after,
+.card-popup__slot.is-chosen .card-face--front::after {
+  animation: card-shine 0.9s ease-out;
+}
+@keyframes card-shine {
+  to { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-face::after { display: none; }
 }
 
 /* Buttons: a thin gold gradient edge instead of the thick rim. The border is
@@ -2371,7 +2385,7 @@ button.deck-card:focus-visible .deck-card__hint {
   background: #fff1c4;
 }
 .review-box__item.is-due .review-box__when {
-  color: var(--lvl-apply);
+  color: var(--warn);
 }
 
 .review-box__empty {
@@ -2519,7 +2533,7 @@ button.deck-card:focus-visible .deck-card__hint {
   transition: transform 0.65s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 .card-popup__slot.is-chosen .card-face--front {
-  box-shadow: var(--rim), 0 0 0 3px var(--gold-hi), 0 0 44px 14px rgb(243 215 126 / 0.65);
+  box-shadow: var(--rim), 0 0 44px 12px rgb(243 215 126 / 0.55), 0 5px 0 rgb(0 0 0 / 0.25);
 }
 .card-popup__slot.is-gone {
   transform: translateY(calc(var(--fan-y) + 360px)) rotate(calc(var(--fan-r) * 4)) scale(0.7);
@@ -2916,4 +2930,120 @@ button.deck-card:focus-visible .deck-card__hint {
 }
 .settings-menu__volume input:disabled {
   opacity: 0.45;
+}
+
+/* ---------- Card fronts as collectible trading cards ----------
+   Name bar (idea + rank pips), a gold-framed picture window with the level's glyph,
+   a type line, and a pale text box holding the question. Sizes are in container
+   units, so the one layout scales from the deck to the popup to the editor. */
+.card-face.tc {
+  container-type: size;
+  padding: 5%;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 0;
+  color: var(--card-ink);
+}
+.tc > * { min-width: 0; }
+
+.tc-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 0 1cqw 2.2cqw;
+}
+.tc-name__text {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 8.2cqw;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tc-rank {
+  display: flex;
+  gap: 1.4cqw;
+  flex: none;
+}
+.tc-rank__pip {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  transform: rotate(45deg);
+  border: max(1px, 0.7cqw) solid rgb(46 26 71 / 0.45);
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.5);
+}
+.tc-rank__pip.is-on {
+  border-color: #7a5410;
+  background: linear-gradient(135deg, #fff1b8, #e6b93f 50%, #a87914);
+  box-shadow: 0 0 3px rgb(243 215 126 / 0.9);
+}
+
+.tc-art {
+  position: relative;
+  height: 33cqh;
+  border: max(1.5px, 1.2cqw) solid transparent;
+  border-radius: 2.6cqw;
+  background:
+    radial-gradient(circle at 50% 42%, #8a63c4 0%, #5a3590 48%, #2e1a47 100%) padding-box,
+    var(--gold-grad) border-box;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25), 0 1px 0 rgb(255 255 255 / 0.4);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+/* soft rays behind the glyph */
+.tc-art::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgb(243 215 126 / 0.13) 0 8deg, transparent 8deg 22deg);
+}
+.tc-art__glyph {
+  position: relative;
+  height: 80%;
+  color: #f3d77e;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35));
+}
+.tc-art__sparks { opacity: 0.9; }
+.tc-art__ribbon {
+  position: absolute;
+  top: 2cqw;
+  right: 2cqw;
+  font-size: 5.4cqw;
+}
+
+.tc-type {
+  display: flex;
+  align-items: baseline;
+  gap: 2cqw;
+  padding: 2cqw 1.5cqw;
+  font-size: 6.2cqw;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tc-type__level {
+  font-family: var(--font-head);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tc-type__blurb {
+  font-style: italic;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-text {
+  min-height: 0;
+  overflow: hidden;
+  padding: 3.4cqw 4cqw;
+  border-radius: 2.6cqw;
+  background: #f8f1ff;
+  border: max(1px, 0.8cqw) solid #d9b65a;
+  box-shadow: inset 0 1px 3px rgb(46 26 71 / 0.12);
 }

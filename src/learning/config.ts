@@ -2,12 +2,18 @@
 import type { Level, GrowthStage } from '../../shared/types';
 
 // ---------- Depth levels ----------
-export const LEVEL_META: Record<Level, { name: string; color: string; blurb: string }> = {
-  recall: { name: 'Recall', color: 'var(--lvl-recall)', blurb: 'States what it is' },
-  explain: { name: 'Explain', color: 'var(--lvl-explain)', blurb: 'Says why or how' },
-  connect: { name: 'Connect', color: 'var(--lvl-connect)', blurb: 'Links two ideas' },
-  apply: { name: 'Apply', color: 'var(--lvl-apply)', blurb: 'Uses it in a new case' },
+/** color: the level's fill. ink: text on that fill. text: the level as coloured text on cream. */
+const lvl = (l: Level) => ({ color: `var(--lvl-${l})`, ink: `var(--lvl-${l}-ink)`, text: `var(--lvl-${l}-text)` });
+export const LEVEL_META: Record<Level, { name: string; color: string; ink: string; text: string; blurb: string }> = {
+  recall: { name: 'Recall', ...lvl('recall'), blurb: 'States what it is' },
+  explain: { name: 'Explain', ...lvl('explain'), blurb: 'Says why or how' },
+  connect: { name: 'Connect', ...lvl('connect'), blurb: 'Links two ideas' },
+  apply: { name: 'Apply', ...lvl('apply'), blurb: 'Uses it in a new case' },
 };
+
+/** CSS variables for something painted in a level's colour (--lvl, --lvl-ink, --lvl-text). */
+export const levelVars = (l: Level) =>
+  ({ '--lvl': LEVEL_META[l].color, '--lvl-ink': LEVEL_META[l].ink, '--lvl-text': LEVEL_META[l].text }) as Record<string, string>;
 
 /** Outcomes ≥ PASS_SCORE at a level needed to unlock the next level. */
 export const PASS_SCORE = 2;
