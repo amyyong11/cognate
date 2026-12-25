@@ -102,8 +102,10 @@
   background: var(--choc);
   border-bottom: var(--border-w) solid var(--gold);
   box-shadow: 0 5px 0 var(--choc-deep);
-  position: relative;
-  z-index: 10;
+  /* stays pinned to the top while long pages (the card review) scroll under it */
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
 .header__brand {

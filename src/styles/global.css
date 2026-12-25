@@ -11,6 +11,13 @@ body,
   margin: 0;
 }
 
+/* No rubber-band bounce past the top or bottom of the page (macOS, iOS): nothing
+   shows above the nav bar however hard you scroll. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   background: var(--emerald-bg);
   color: var(--text);
