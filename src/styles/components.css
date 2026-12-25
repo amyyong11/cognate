@@ -350,15 +350,18 @@
   height: var(--pip-size);
 }
 
-/* Adult and Guardian stand taller: the model box grows upward and sideways into the
+/* Juvenile, Adult and Guardian stand taller: the model box grows upward and sideways into the
    meadow while her feet, nametag and the bubbles stay exactly where they were. */
+.hero[data-stage='4'] { --pip-scale: 1.15; }
 .hero[data-stage='5'] { --pip-scale: 1.3; }
 .hero[data-stage='6'] { --pip-scale: 1.45; }
+.hero[data-stage='4'],
 .hero[data-stage='5'],
 .hero[data-stage='6'] {
   /* capped by the height above the dock so the crown never slips under the header */
   --box: min(var(--pip-size) * var(--pip-scale), 100cqh + 90px);
 }
+.hero[data-stage='4'] .pip,
 .hero[data-stage='5'] .pip,
 .hero[data-stage='6'] .pip {
   --grow: calc(var(--box) - var(--pip-size));
