@@ -34,7 +34,9 @@ async function post<T>(url: string, body: unknown, timeoutMs = 60000): Promise<T
 }
 
 /** Throws ApiError with a student-friendly message. */
-export const setupTopic = (req: TopicRequest) => post<TopicResponse>('/api/topic', req, 120000);
+export const setupTopic = (req: TopicRequest) =>
+  // Reading a long attached file can take a few minutes.
+  post<TopicResponse>('/api/topic', req, req.sourceFile ? 300000 : 120000);
 
 /** Never throws: an empty hand means "use templates". */
 export async function writeHand(req: HandRequest): Promise<HandResponse> {

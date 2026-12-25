@@ -11,6 +11,7 @@ import type {
   PipMove,
   ReplyRequest,
   SlotKind,
+  SourceFile,
   StudentLevel,
   TopicRequest,
   TopicResponse,
@@ -18,6 +19,10 @@ import type {
 import { LEVELS, PROBE_TYPES } from '../shared/types';
 
 export const MAX_SOURCE_CHARS = 30000;
+/** An attached PDF, base64: the client caps files at 20 MB, which is ~26.7M characters. */
+export const MAX_PDF_BASE64_CHARS = 28_000_000;
+/** An attached text document (from .docx, .txt or .md). Matches the client's cap. */
+export const MAX_FILE_TEXT_CHARS = 750_000;
 const STUDENT_LEVELS: StudentLevel[] = ['middle', 'high', 'university'];
 const SLOT_KINDS: SlotKind[] = ['review', 'fix', 'learn', 'stretch'];
 const strList = (v: unknown, maxItems: number, maxLen: number): string[] =>
@@ -127,9 +132,30 @@ export function parseTopicRequest(body: unknown): TopicRequest | null {
   if (!b || !STUDENT_LEVELS.includes(b.level as StudentLevel)) return null;
   const topic = typeof b.topic === 'string' ? b.topic.trim().slice(0, 200) : '';
   const sourceText = typeof b.sourceText === 'string' ? b.sourceText.trim() : '';
-  if (!topic && !sourceText) return null;
   if (sourceText.length > MAX_SOURCE_CHARS) return null;
-  return { level: b.level as StudentLevel, topic: topic || undefined, sourceText: sourceText || undefined };
+  let sourceFile: SourceFile | undefined;
+  if (b.sourceFile !== undefined) {
+    sourceFile = parseSourceFile(b.sourceFile) ?? undefined;
+    if (!sourceFile) return null;
+  }
+  if (!topic && !sourceText && !sourceFile) return null;
+  return { level: b.level as StudentLevel, topic: topic || undefined, sourceText: sourceText || undefined, sourceFile };
+}
+
+function parseSourceFile(f: unknown): SourceFile | null {
+  const s = f as Partial<SourceFile> | null;
+  if (!s || typeof s.name !== 'string' || typeof s.data !== 'string') return null;
+  const name = s.name.trim().slice(0, 200) || 'Attached file';
+  if (s.kind === 'pdf') {
+    if (!s.data || s.data.length > MAX_PDF_BASE64_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(s.data)) return null;
+    return { name, kind: 'pdf', data: s.data };
+  }
+  if (s.kind === 'text') {
+    const data = s.data.trim();
+    if (!data || data.length > MAX_FILE_TEXT_CHARS) return null;
+    return { name, kind: 'text', data };
+  }
+  return null;
 }
 
 const kebab = (s: string) =>

@@ -264,7 +264,7 @@ export default function App() {
   const topicsMenu = Object.values(save.topics)
     .filter(({ topic: t }) => sessionTopics.includes(t.id) || t.id === save.activeTopicId)
     .sort((a, b) => a.topic.createdAt - b.topic.createdAt)
-    .map(({ topic: t }) => ({ id: t.id, title: t.title, fromNotes: !!t.sourceText }));
+    .map(({ topic: t }) => ({ id: t.id, title: t.title, fromNotes: !!(t.sourceText || t.sourceFileName) }));
 
   const header = (
     <Header

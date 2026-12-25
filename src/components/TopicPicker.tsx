@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import type { StudentLevel, Topic } from '../../shared/types';
+import type { SourceFile, StudentLevel, Topic } from '../../shared/types';
 import { ApiError, setupTopic } from '../api/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 import { makeTopicId } from '../state/store';
 import { PageIcon } from './icons';
-import { ACCEPTED_FILES, extractText, FileReadError } from '../files/extractText';
+import { ACCEPTED_FILES, FileReadError, fileSize, prepareSourceFile } from '../files/sourceFile';
+import { ConceptReview } from './ConceptReview';
 import bundledAlgorithms from '../content/algorithms.json';
 
 /**
- * For now the picker skips the topic API: "Start teaching Rosy" goes straight to the
+ * For now a TYPED topic skips the topic API: "Start teaching Rosy" goes straight to the
  * cards. Algorithms uses its bundled content; anything else gets a simple placeholder
  * concept list (the cards fall back to templates). Set to false to use /api/topic again.
+ * Notes and attached files always go to the AI (that's the point of them), and the ideas
+ * it finds are shown for review before teaching starts.
  */
 const SKIP_TOPIC_API = true;
 
@@ -59,7 +62,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   const [loadingFor, setLoadingFor] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dragging, setDragging] = useState(false);
-  const [reading, setReading] = useState<string | null>(null); // file name while its text is extracted
+  const [reading, setReading] = useState<string | null>(null); // file name while it's being prepared
+  /** A file the student attached: sent to the AI as a document, not pasted as text. */
+  const [attached, setAttached] = useState<{ source: SourceFile; size: number } | null>(null);
+  /** The ideas the AI found in the notes, shown for review and editing before teaching. */
+  const [review, setReview] = useState<Topic | null>(null);
   const pipRef = useRef<PipHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -68,25 +75,37 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   }, [loadingFor]);
 
   const tooLong = notes.length > MAX_CHARS;
-  const canSubmit = !loadingFor && (tab === 'type' ? !!topicText.trim() : !!notes.trim() && !tooLong);
+  const canSubmit = !loadingFor && !reading && (tab === 'type' ? !!topicText.trim() : (!!notes.trim() || !!attached) && !tooLong);
 
   async function submit(topicOverride?: string) {
     const isNotes = tab === 'paste' && !topicOverride;
     const topic = topicOverride ?? (isNotes ? notesTitle.trim() : topicText.trim());
-    const sourceText = isNotes ? notes.trim() : undefined;
-    if (!topic && !sourceText) return;
+    const sourceText = isNotes ? notes.trim() || undefined : undefined;
+    const sourceFile = isNotes ? attached?.source : undefined;
+    if (!topic && !sourceText && !sourceFile) return;
     setFeedback(null);
-    if (SKIP_TOPIC_API) {
+    if (SKIP_TOPIC_API && !isNotes) {
       const title = (topic || 'My notes').replace(/^./, (c) => c.toUpperCase());
       onCreated(localTopic(title, level, sourceText));
       return;
     }
-    setLoadingFor(topic || 'your notes');
+    setLoadingFor(sourceFile ? sourceFile.name : topic || 'your notes');
     try {
-      const r = await setupTopic({ topic: topic || undefined, sourceText, level });
+      const r = await setupTopic({ topic: topic || undefined, sourceText, sourceFile, level });
       if (r.status === 'ok' && r.concepts) {
         const title = (topic || r.title || 'My notes').replace(/^./, (c) => c.toUpperCase());
-        onCreated({ id: makeTopicId(title), title, level, concepts: r.concepts, sourceText, createdAt: Date.now() });
+        if (isNotes) {
+          setReview({
+            id: makeTopicId(title),
+            title,
+            level,
+            concepts: r.concepts,
+            sourceText,
+            sourceFileName: sourceFile?.name,
+            createdAt: Date.now(),
+          });
+        }
+        else onCreated({ id: makeTopicId(title), title, level, concepts: r.concepts, createdAt: Date.now() });
         return;
       }
       if (r.status === 'too_broad') setFeedback({ kind: 'broad', suggestions: r.suggestions ?? [] });
@@ -109,8 +128,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
     setFeedback(null);
     setReading(file.name);
     try {
-      const text = await extractText(file);
-      setNotes(text);
+      setAttached({ source: await prepareSourceFile(file), size: file.size });
       if (!notesTitle) setNotesTitle(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
     } catch (err) {
       const reason = err instanceof FileReadError ? err.message : "Rosy couldn't read that file. You can paste the text in instead.";
@@ -132,6 +150,14 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
         <Pip ref={pipRef} stage={1} />
       </div>
 
+      {review ? (
+        <ConceptReview
+          draft={review}
+          sourceLabel={review.sourceFileName ?? 'your notes'}
+          onBack={() => setReview(null)}
+          onStart={(t) => onCreated({ ...t, id: makeTopicId(t.title) })}
+        />
+      ) : (
       <form className="panel picker__panel" onSubmit={onSubmit} aria-busy={!!loadingFor}>
         <h1 className="picker__title">What do you want to teach Rosy?</h1>
 
@@ -196,14 +222,36 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
                 className="field field--notes"
                 value={notes}
                 autoFocus
-                placeholder="Paste class notes, a textbook section, lecture slides, an article…"
+                placeholder={
+                  attached
+                    ? 'Anything to add? (optional) e.g. "Focus on chapter 3" or extra notes'
+                    : 'Paste class notes, a textbook section, lecture slides, an article…'
+                }
                 onChange={(e) => setNotes(e.target.value)}
               />
               <div className="dropzone__bar">
-                <button type="button" className="link-btn" disabled={!!reading} onClick={() => fileRef.current?.click()}>
-                  <PageIcon /> {reading ? `Reading ${reading}…` : 'Choose a file'}
-                </button>
-                <span>{reading ? '' : 'PDF, Word, .txt or .md, or drop one here'}</span>
+                {attached ? (
+                  <span className="attachment">
+                    <PageIcon />
+                    <span className="attachment__name">{attached.source.name}</span>
+                    <span className="attachment__size">{fileSize(attached.size)}</span>
+                    <button
+                      type="button"
+                      className="link-btn attachment__remove"
+                      aria-label={`Remove ${attached.source.name}`}
+                      onClick={() => setAttached(null)}
+                    >
+                      Remove
+                    </button>
+                  </span>
+                ) : (
+                  <>
+                    <button type="button" className="link-btn" disabled={!!reading} onClick={() => fileRef.current?.click()}>
+                      <PageIcon /> {reading ? `Opening ${reading}…` : 'Attach a file'}
+                    </button>
+                    <span>{reading ? '' : 'PDF, Word, .txt or .md, or drop one here'}</span>
+                  </>
+                )}
                 <span className={'counter' + (tooLong ? ' is-over' : '')} aria-live="polite">
                   {notes.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
                 </span>
@@ -235,7 +283,10 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
               placeholder="e.g. Unit 3: Cell biology"
               onChange={(e) => setNotesTitle(e.target.value)}
             />
-            <p className="picker__note">Your text is sent to the AI to make the cards.</p>
+            <p className="picker__note">
+              {attached ? 'Your file and notes are sent to the AI, which reads them directly.' : 'Your text is sent to the AI to make the cards.'}{' '}
+              You'll get to check the ideas it finds before teaching starts.
+            </p>
           </div>
         )}
 
@@ -250,7 +301,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
         </fieldset>
 
         <div aria-live="polite">
-          {loadingFor && <p className="picker__status">Rosy is getting ready to learn about {loadingFor}…</p>}
+          {loadingFor && (
+            <p className="picker__status">
+              {tab === 'paste' ? `Rosy is reading ${loadingFor}…` : `Rosy is getting ready to learn about ${loadingFor}…`}
+            </p>
+          )}
           {feedback?.kind === 'broad' && (
             <div className="picker__feedback">
               <p>That's a big one! Pick a smaller piece to start with:</p>
@@ -284,10 +339,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
             </button>
           )}
           <button type="submit" className="btn btn--primary btn--big" disabled={!canSubmit}>
-            {loadingFor ? 'Getting ready…' : 'Start teaching Rosy'}
+            {loadingFor ? 'Getting ready…' : tab === 'paste' ? 'Find the ideas' : 'Start teaching Rosy'}
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 }

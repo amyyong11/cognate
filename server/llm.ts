@@ -17,7 +17,8 @@ export class LLMError extends Error {}
  */
 export async function callJSON(opts: {
   system: string;
-  user: string;
+  /** Plain text, or content blocks (e.g. an attached document followed by the instructions). */
+  user: string | Anthropic.Beta.BetaContentBlockParam[];
   schema: Record<string, unknown>;
   effort: 'low' | 'medium' | 'high';
   maxTokens?: number;

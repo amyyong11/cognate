@@ -28,14 +28,34 @@ export interface Topic {
   level: StudentLevel;
   concepts: Concept[]; // ordered foundational → advanced
   sourceText?: string; // pasted notes, if the topic was made from them
+  sourceFileName?: string; // an attached file the AI read when making the topic (the file itself isn't kept)
+  /**
+   * The cards made from the student's notes (each idea at each level), checked and maybe
+   * edited by the student before teaching. Each is dealt once; later cards are written fresh.
+   */
+  deck?: Card[];
   createdAt: number;
 }
 
 export type TopicStatus = 'ok' | 'too_broad' | 'too_thin' | 'declined';
 
+/**
+ * A file the student attached, sent to the AI as a document rather than pasted as text.
+ * PDFs go as they are (base64), so the AI sees the pages themselves; text files, and Word
+ * documents (converted to text in the browser, since the API reads PDF and plain text),
+ * go as plain-text documents.
+ */
+export interface SourceFile {
+  name: string;
+  kind: 'pdf' | 'text';
+  /** base64 for a PDF; the text itself otherwise. */
+  data: string;
+}
+
 export interface TopicRequest {
   topic?: string;
   sourceText?: string;
+  sourceFile?: SourceFile;
   level: StudentLevel;
 }
 

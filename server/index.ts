@@ -1,5 +1,6 @@
 // Cognate API server. Holds the Anthropic key; the browser only ever talks to /api/*.
 import 'dotenv/config';
+import Anthropic from '@anthropic-ai/sdk';
 import express from 'express';
 import bundled from '../src/content/algorithms.json';
 import type { Concept, HandCard, HandResponse, TopicResponse } from '../shared/types';
@@ -14,7 +15,7 @@ import {
   REPLY_SYSTEM,
   replyUserPrompt,
   TOPIC_SYSTEM,
-  topicUserPrompt,
+  topicUserContent,
 } from './prompts';
 import { EVALUATE_SCHEMA, HAND_SCHEMA, REPLY_SCHEMA, TOPIC_SCHEMA } from './schemas';
 import {
@@ -30,7 +31,11 @@ import {
 } from './validate';
 
 const app = express();
-app.use(express.json({ limit: '300kb' }));
+// Small bodies everywhere, except topic setup, which can carry an attached file
+// (a 20 MB PDF is ~27 MB as base64).
+const smallJson = express.json({ limit: '300kb' });
+const topicJson = express.json({ limit: '30mb' });
+app.use((req, res, next) => (req.path === '/api/topic' ? topicJson : smallJson)(req, res, next));
 
 const MOCK = process.env.MOCK_LLM === '1' || !process.env.ANTHROPIC_API_KEY;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -45,24 +50,30 @@ const isBundledTopic = (t?: string) => !!t && /^\s*algorithms?\s*$/i.test(t);
 
 app.post('/api/topic', async (req, res) => {
   const body = parseTopicRequest(req.body);
-  if (!body) return res.status(400).json({ error: 'Please type a topic or paste some notes (up to 30,000 characters).' });
+  if (!body) {
+    return res.status(400).json({
+      error: 'Please type a topic, paste some notes (up to 30,000 characters) or attach a file (up to 20 MB).',
+    });
+  }
 
   // The bundled example topic is instant and works offline.
-  if (isBundledTopic(body.topic) && !body.sourceText && (MOCK || body.level === 'high')) {
+  if (isBundledTopic(body.topic) && !body.sourceText && !body.sourceFile && (MOCK || body.level === 'high')) {
     await sleep(600);
     const out: TopicResponse = { status: 'ok', title: bundled.title, concepts: bundled.concepts as Concept[] };
     return res.json(out);
   }
   if (MOCK) {
     return res.status(503).json({
-      error: 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Rosy anything.',
+      error: body.sourceFile || body.sourceText
+        ? 'Reading notes and files needs the AI. Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0), or type a topic instead.'
+        : 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Rosy anything.',
     });
   }
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       const text = await callJSON({
         system: TOPIC_SYSTEM,
-        user: topicUserPrompt(body),
+        user: topicUserContent(body),
         schema: TOPIC_SCHEMA,
         effort: 'medium',
       });
@@ -72,6 +83,12 @@ app.post('/api/topic', async (req, res) => {
     return res.status(502).json({ error: "Rosy couldn't make sense of that one. Try rephrasing the topic?" });
   } catch (err) {
     console.error('/api/topic failed', err);
+    if (body.sourceFile && err instanceof Anthropic.BadRequestError) {
+      // Usually the file itself: too many pages, too long, or a PDF the API can't open.
+      return res.status(422).json({
+        error: `Rosy couldn't read ${body.sourceFile.name}. Try a shorter file (under about 100 pages) or paste the part you're studying.`,
+      });
+    }
     return res.status(502).json({ error: 'Something went wrong talking to the AI. Please try again.' });
   }
 });
@@ -161,6 +178,16 @@ app.post('/api/hand', async (req, res) => {
     console.error('/api/hand failed', err);
     return res.json({ cards: [] } satisfies HandResponse); // client falls back to templates
   }
+});
+
+// Body-parser errors (too large, broken JSON) as friendly JSON instead of an HTML page.
+app.use((err: { type?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err?.type === 'entity.too.large') {
+    const error = req.path === '/api/topic' ? 'That file is too big for Rosy. Please use one under 20 MB.' : 'Request too large';
+    return res.status(413).json({ error });
+  }
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Bad request' });
+  return next(err);
 });
 
 const port = Number(process.env.PORT) || 8787;
