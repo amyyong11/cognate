@@ -2200,3 +2200,94 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ================= Settings menu (gear) ================= */
+.settings-menu {
+  position: relative;
+}
+.settings-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 50;
+  width: 290px;
+  padding: 12px;
+  background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box;
+  border: var(--border-w) solid transparent;
+  border-radius: var(--r-md);
+  box-shadow: var(--rim), 0 6px 0 var(--cream-shadow), 0 12px 24px rgb(0 0 0 / 0.3);
+  animation: bubble-pop 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transform-origin: top right;
+}
+.settings-menu__title {
+  margin: 2px 4px 8px;
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.settings-menu__options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.settings-menu__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  text-align: left;
+}
+.settings-menu__option:hover {
+  background: var(--cream-row);
+  border-color: var(--cream-row-border);
+}
+.settings-menu__option.is-active {
+  background: var(--cream-row);
+  border-color: var(--gold);
+}
+.settings-menu__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--cream-row-border);
+  color: #fff;
+}
+.settings-menu__option.is-active .settings-menu__check {
+  background: var(--emerald);
+  border-color: var(--emerald);
+}
+.settings-menu__text {
+  display: flex;
+  flex-direction: column;
+}
+.settings-menu__name {
+  font-weight: 700;
+  color: var(--text);
+}
+.settings-menu__blurb {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.settings-menu__volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 4px 2px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--cream-row-border);
+  font-weight: 700;
+  color: var(--text);
+}
+.settings-menu__volume input {
+  flex: 1;
+  accent-color: var(--emerald);
+}
+.settings-menu__volume input:disabled {
+  opacity: 0.45;
+}

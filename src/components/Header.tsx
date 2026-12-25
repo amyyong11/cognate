@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDownIcon, DeerFaceIcon, GearIcon, PageIcon, PlusIcon, WordmarkFlourish } from './icons';
+import { ChevronDownIcon, DeerFaceIcon, PageIcon, PlusIcon, WordmarkFlourish } from './icons';
+import { SettingsMenu } from './SettingsMenu';
 
 export interface TopicMenuItem {
   id: string;
@@ -13,7 +14,6 @@ interface Props {
   activeTopicId: string | null;
   onSelectTopic: (id: string) => void;
   onNewTopic: () => void;
-  onSettings: () => void;
   /** The Cognate logo: back to the home (topic picker) screen. */
   onHome: () => void;
   /** Toggle the growth preview (test mode). Hidden when undefined. */
@@ -24,7 +24,7 @@ interface Props {
   statsOpen?: boolean;
 }
 
-export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onSettings, onHome, onPreview, previewing = false, onStats, statsOpen = false }: Props) {
+export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onHome, onPreview, previewing = false, onStats, statsOpen = false }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -103,9 +103,7 @@ export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onN
           )}
         </div>
 
-        <button className="round-btn" aria-label="Settings" onClick={onSettings}>
-          <GearIcon />
-        </button>
+        <SettingsMenu />
       </div>
     </header>
   );

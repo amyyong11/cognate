@@ -284,7 +284,6 @@ export default function App() {
         setStatsOpen(false);
         setPickerOpen(true);
       }}
-      onSettings={() => {}}
       onPreview={topic && !pickerOpen && !statsOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
       previewing={!!preview}
       onStats={
