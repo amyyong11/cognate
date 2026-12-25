@@ -390,7 +390,7 @@ export function ConceptReview({
         </form>
       ) : (
         concepts.length < MAX_IDEAS && (
-          <button type="button" className="deck__add-idea" onClick={() => setNewIdea({ name: '', summary: '' })}>
+          <button type="button" className="btn btn--cream deck__add-idea" onClick={() => setNewIdea({ name: '', summary: '' })}>
             <PlusIcon size={16} /> Add an idea
           </button>
         )
