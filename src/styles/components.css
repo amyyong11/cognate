@@ -37,6 +37,9 @@
 }
 
 .world__center {
+  /* Rosy and her bubbles sit a little left of centre, giving the speech bubble room
+     (the growth preview below her follows) */
+  --hero-shift: 80px;
   position: absolute;
   left: 286px;
   right: 18px;
@@ -392,8 +395,6 @@
 /* ---- Rosy on her mound ---- */
 .hero {
   --pip-size: clamp(150px, calc(100cqh - 16px), 350px);
-  /* Rosy and her bubbles sit a little left of centre, giving the speech bubble room */
-  --hero-shift: 80px;
   /* the model box (bigger for Adult/Guardian); her hooves land 7% above its bottom */
   --box: var(--pip-size);
   --floor: calc(var(--box) * 0.07);
@@ -2310,10 +2311,13 @@ button.deck-card:focus-visible .card-face::after,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  max-width: 860px;
+  gap: 8px;
+  width: fit-content; /* hug the stage chips and buttons, no wide empty margins */
+  max-width: 100%;
   margin: 0 auto;
-  padding: 12px 16px 14px;
+  position: relative;
+  left: calc(var(--hero-shift, 0px) * -1); /* centred under Rosy's name tag */
+  padding: 10px 18px 12px;
   animation: panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes panel-in {
