@@ -1,27 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import type { Card, ChatMessage } from '../../shared/types';
+import type { Card } from '../../shared/types';
 import { LEVEL_META } from '../learning/config';
 import type { ChatEnd } from '../state/useChat';
 import { CheckIcon, ClockIcon, SendIcon } from './icons';
 
-/** The conversation log: left side of the chat window docked at the bottom. */
-export function ChatPanel({
-  card,
-  messages,
-  thinking,
-  covered,
-}: {
-  card: Card;
-  messages: ChatMessage[];
-  thinking: boolean;
-  covered: string[];
-}) {
-  const logRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = logRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [messages.length, thinking]);
-
+/** The card being taught and Rosy's notebook, as one slim strip across the top of the
+ * chat window. The conversation itself is spoken in the meadow (bubbles beside Rosy). */
+export function ChatPanel({ card, covered }: { card: Card; covered: string[] }) {
   const meta = LEVEL_META[card.level];
   return (
     <div className="chat" style={{ '--lvl': meta.color } as CSSProperties}>
@@ -34,25 +19,9 @@ export function ChatPanel({
         )}
         <span className="chat__prompt">{card.prompt}</span>
       </div>
-      <Notebook card={card} covered={covered} />
-      <div className="chat__log" ref={logRef} role="log" aria-live="polite" aria-label="Conversation with Rosy">
-        {messages.map((m, i) => (
-          <div key={i} className={`bubble bubble--${m.role}`}>
-            {m.role === 'pip' && <span className="bubble__who">Rosy</span>}
-            {m.text}
-          </div>
-        ))}
-        {thinking && (
-          <div className="bubble bubble--pip bubble--thinking">
-            <span className="bubble__who">Rosy</span>
-            Rosy is thinking
-            <span className="dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </div>
-        )}
+      <div className="chat__notes">
+        <span className="chat__notes-label">Rosy's notebook:</span>
+        <Notebook card={card} covered={covered} />
       </div>
     </div>
   );
@@ -124,7 +93,7 @@ export function ChatInput({
         </div>
       ) : (
         <>
-          <label className="teach__label" htmlFor="teach-input">
+          <label className="sr-only" htmlFor="teach-input">
             Teach Rosy in your own words
           </label>
           <textarea
@@ -134,16 +103,16 @@ export function ChatInput({
             rows={3}
             value={text}
             maxLength={2000}
-            placeholder="Explain it like you're teaching a friend… (Enter to send)"
+            placeholder="Teach Rosy in your own words, like you're explaining to a friend… (Enter to send, Shift+Enter for a new line)"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
           />
           <div className="teach__actions">
-            <button className="btn btn--cream" onClick={onDraw}>
-              Draw new cards
-            </button>
             <button className="btn btn--primary btn--big" onClick={send} disabled={disabled || !text.trim()}>
               <SendIcon /> Send
+            </button>
+            <button className="btn btn--cream" onClick={onDraw}>
+              Draw new cards
             </button>
           </div>
         </>

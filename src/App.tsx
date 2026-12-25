@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, TopicProgress } from '../shared/types';
 import { Header } from './components/Header';
 import { Sidebar, type ConceptRowData } from './components/Sidebar';
-import { SpeechBox, World } from './components/Scene';
+import { EvolutionMeter, ReplyBubble, SpeechBox, World } from './components/Scene';
 import { CardPopup, CardPopupReopen } from './components/CardPopup';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
@@ -10,7 +10,7 @@ import { GrowthPreview } from './components/GrowthPreview';
 import { DebugPanel, DebugSection } from './components/DebugPanel';
 import { Pip, type PipHandle } from './pip/Pip';
 import { LEVEL_META, MAX_STAGE, STAGE_BLURBS, STAGE_NAMES } from './learning/config';
-import { applyOutcome, levelFill, newConceptMemory, nextStageGoal, stageFor } from './learning/levels';
+import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
 import { gameNow, isDue, reviewQueue } from './learning/memory';
 import { buildHand } from './learning/hand';
 import { loadSave, newProgress, writeSave } from './state/store';
@@ -19,6 +19,9 @@ import { useChat } from './state/useChat';
 type Phase = 'pick' | 'chat';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** How long the "Rosy grew into…" banner stays before fading out. */
+const BANNER_MS = 2600;
+
 const grewInto = (s: GrowthStage) => {
   const name = STAGE_NAMES[s - 1];
   return `Rosy grew into ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`;
@@ -58,7 +61,20 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>('pick');
   const [cardsOpen, setCardsOpen] = useState(true); // the card popup, during the pick phase
   const [hand, setHand] = useState<Card[] | null>(null); // null = still being written ("Shuffling…")
-  const [banner, setBanner] = useState<string | null>(null);
+  // The "Rosy grew into…" banner is temporary: it pops in, stays a moment, fades out.
+  const [banner, setBannerState] = useState<{ text: string; leaving: boolean } | null>(null);
+  const bannerTimers = useRef<number[]>([]);
+  const setBanner = useCallback((text: string | null) => {
+    bannerTimers.current.forEach(clearTimeout);
+    bannerTimers.current = [];
+    setBannerState(text ? { text, leaving: false } : null);
+    if (text) {
+      bannerTimers.current.push(
+        window.setTimeout(() => setBannerState((b) => (b ? { ...b, leaving: true } : b)), BANNER_MS),
+        window.setTimeout(() => setBannerState(null), BANNER_MS + 400),
+      );
+    }
+  }, []);
   const pipRef = useRef<PipHandle>(null);
 
   const updateProgress = useCallback((topicId: string, fn: (p: TopicProgress) => TopicProgress) => {
@@ -75,9 +91,8 @@ export default function App() {
       updateProgress(topicId, (p) => ({ ...p, stage: next }));
       await done;
       setBanner(grewInto(next));
-      setTimeout(() => setBanner(null), 3500);
     },
-    [updateProgress],
+    [updateProgress, setBanner],
   );
 
   // ---------- Growth preview (test mode) ----------
@@ -97,7 +112,7 @@ export default function App() {
     await done;
     setPreviewBusy(false);
     if (forward) setBanner(grewInto(next));
-  }, []);
+  }, [setBanner]);
 
   const previewPlay = useCallback(
     async (from: GrowthStage) => {
@@ -126,7 +141,7 @@ export default function App() {
     previewRun.current++;
     setPreview(null);
     setBanner(null);
-  }, []);
+  }, [setBanner]);
 
   // ---------- Hands ----------
   /** Show the pre-written next hand if there is one, otherwise write one now. */
@@ -283,16 +298,15 @@ export default function App() {
     return { concept, level: m.level, fill: levelFill(m), dueForReview: isDue(m, now) };
   });
   const shownStage = preview?.stage ?? progress.stage;
-  // In the preview, show each stage's rule; otherwise what's still missing, with counts.
-  const goal = preview ? nextStageGoal(preview.stage, topic) : nextStageGoal(progress.stage, topic, progress);
+  // The chat is spoken in the meadow: Rosy's latest line beside her, the student's opposite.
+  const lastSaid = (role: 'pip' | 'student') => [...chat.messages].reverse().find((m) => m.role === role)?.text ?? '';
   const outcomes = topic.concepts.flatMap((c) => progress.memory[c.id]?.history ?? []).sort((a, b) => a.at - b.at);
 
   return (
     <div className="app">
       {header}
       <World
-        stage={shownStage}
-        goal={goal}
+        meter={<EvolutionMeter stage={shownStage} />}
         banner={banner}
         chat={!preview && phase === 'chat'}
         pip={<Pip ref={pipRef} stage={shownStage} />}
@@ -300,10 +314,13 @@ export default function App() {
         speech={
           preview ? (
             <SpeechBox text={STAGE_BLURBS[preview.stage]} />
-          ) : phase === 'chat' ? null : (
+          ) : phase === 'chat' ? (
+            <SpeechBox text={lastSaid('pip')} thinking={chat.thinking} />
+          ) : (
             <SpeechBox text={hand ? "Pick a card! Whatever you draw, that's what you'll teach me." : 'Shuffle, shuffle… get ready to pick!'} />
           )
         }
+        reply={!preview && phase === 'chat' && lastSaid('student') ? <ReplyBubble text={lastSaid('student')} /> : null}
         dock={
           preview ? (
             <GrowthPreview
@@ -317,7 +334,7 @@ export default function App() {
             />
           ) : phase === 'chat' && chat.card ? (
             <section className="panel chat-window" aria-label="Teaching chat">
-              <ChatPanel card={chat.card} messages={chat.messages} thinking={chat.thinking} covered={chat.covered} />
+              <ChatPanel card={chat.card} covered={chat.covered} />
               <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
             </section>
           ) : cardsOpen ? null : (

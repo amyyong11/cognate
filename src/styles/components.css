@@ -1,8 +1,13 @@
 /* ================= App shell ================= */
 .app {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 100%;
+}
+/* The game screen fits the window exactly: no page scroll. */
+.app:has(> .world) {
+  height: 100vh;
+  height: 100dvh;
 }
 
 /* ================= World =================
@@ -11,18 +16,18 @@
    bottom. Rosy stands in the space between, above the dock. */
 .world {
   position: relative;
-  min-height: 700px;
+  min-height: 0;
   overflow: hidden;
   background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 62%);
 }
 
 .world__stats {
   position: absolute;
-  left: 22px;
-  top: 22px;
-  bottom: 22px;
+  left: 18px;
+  top: 16px;
+  bottom: 16px;
   z-index: 5;
-  width: 290px;
+  width: 250px;
   pointer-events: none; /* only the window itself takes clicks */
 }
 .world__stats > .sidebar {
@@ -33,21 +38,22 @@
 
 .world__center {
   position: absolute;
-  left: 334px;
-  right: 22px;
-  top: 22px;
-  bottom: 22px;
+  left: 286px;
+  right: 18px;
+  top: 12px;
+  bottom: 16px;
   z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
 }
 
 .world__hero {
   flex: 1;
   min-height: 0;
   width: 100%;
+  container-type: size; /* Rosy sizes herself to the space left above the dock */
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -64,6 +70,13 @@
 }
 
 @media (max-width: 900px) {
+  .app:has(> .world) {
+    height: auto;
+  }
+  .world__hero {
+    container-type: normal;
+    min-height: 360px;
+  }
   .world {
     display: flex;
     flex-direction: column;
@@ -191,14 +204,14 @@
 
 /* ================= Sidebar ================= */
 .sidebar {
-  padding: 18px;
+  padding: 14px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .sidebar__title {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   color: var(--choc);
 }
 
@@ -208,14 +221,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .concept-row {
   background: var(--cream-row);
   border: 2px solid var(--cream-row-border);
   border-radius: var(--r-sm);
-  padding: 10px 12px;
+  padding: 7px 10px 8px;
 }
 
 .concept-row__top {
@@ -223,24 +236,27 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
 }
 
 .concept-row__name {
   font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1.25;
 }
 
 .concept-row__level {
+  flex: none;
   font-family: var(--font-head);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 
 .concept-row__due {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: 7px;
-  font-size: 0.82rem;
+  margin-top: 5px;
+  font-size: 0.76rem;
   color: var(--text-2);
 }
 
@@ -255,7 +271,7 @@
 }
 
 .depth-bar__seg {
-  height: 11px;
+  height: 8px;
   border-radius: 6px;
   background: #eadbb4;
   overflow: hidden;
@@ -272,10 +288,10 @@
 .legend {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  padding-top: 10px;
+  gap: 4px 10px;
+  padding-top: 8px;
   border-top: 2px dashed var(--cream-row-border);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--text-2);
 }
 
@@ -286,8 +302,8 @@
 }
 
 .legend__swatch {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   border-radius: 4px;
 }
 
@@ -329,8 +345,8 @@
   position: absolute;
   height: auto;
 }
-.backdrop__tree--l1 { left: 330px; bottom: 36%; width: 150px; }
-.backdrop__tree--l2 { left: 450px; bottom: 33%; width: 100px; }
+.backdrop__tree--l1 { left: 290px; bottom: 36%; width: 150px; }
+.backdrop__tree--l2 { left: 410px; bottom: 33%; width: 100px; }
 .backdrop__tree--r1 { right: -24px; bottom: 36%; width: 170px; }
 .backdrop__tree--r2 { right: 120px; bottom: 33%; width: 104px; }
 
@@ -353,6 +369,7 @@
 
 /* ---- Rosy on her mound ---- */
 .hero {
+  --pip-size: clamp(150px, calc(100cqh - 16px), 350px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -360,8 +377,8 @@
 }
 
 .hero .pip {
-  width: 350px;
-  height: 350px;
+  width: var(--pip-size);
+  height: var(--pip-size);
 }
 
 .hero__halo {
@@ -386,8 +403,8 @@
   left: 50%;
   bottom: 6px;
   z-index: -1;
-  width: 330px;
-  height: 82px;
+  width: calc(var(--pip-size) * 0.94);
+  height: calc(var(--pip-size) * 0.234);
   transform: translateX(-50%);
 }
 
@@ -403,35 +420,110 @@
   box-shadow: var(--rim), 0 3px 0 var(--emerald-shadow);
 }
 
-/* Speech bubble beside Rosy, tail pointing at her */
+/* Rosy's speech bubble to her right; the student's reply to her left. Both tails point
+   at her. Each takes whatever fits between Rosy and the screen edge or stats window. */
 .hero__speech {
   position: absolute;
   left: calc(100% - 10px);
-  top: 24%;
+  top: 26%;
   /* whatever fits between Rosy and the right edge of the screen, up to 360px */
-  width: clamp(220px, calc((100vw - 356px) / 2 - 190px), 360px);
+  width: clamp(220px, calc((100vw - 304px) / 2 - 190px), 360px);
+}
+.hero__speech .speech__text {
+  max-height: 210px;
+  overflow-y: auto;
+}
+.speech__text--thinking {
+  color: var(--text-2);
+}
+
+.hero__reply {
+  position: absolute;
+  right: calc(100% - 10px);
+  top: 46%;
+  width: clamp(200px, calc((100vw - 304px) / 2 - 200px), 320px);
+}
+
+.reply {
+  position: relative;
+  padding: 12px 18px;
+  background: linear-gradient(var(--choc), var(--choc)) padding-box, var(--gold-grad) border-box;
+  border: 3px solid transparent;
+  border-radius: var(--r-lg);
+  color: var(--cream);
+  box-shadow: 0 5px 0 var(--choc-deep), 0 12px 24px rgb(8 48 32 / 0.25);
+  animation: bubble-pop 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transform-origin: right center;
+}
+.reply::after {
+  /* tail pointing at Rosy */
+  content: '';
+  position: absolute;
+  right: -13px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  background: var(--choc);
+  border-right: 3px solid #c99a2e;
+  border-top: 3px solid #c99a2e;
+  border-radius: 0 5px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.reply__who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  color: var(--gold-hi);
+}
+.reply__text {
+  max-height: 150px;
+  overflow-y: auto;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Evolution meter ---- */
-.evo-meter {
+/* Top-right of the meadow: one compact row (icons, then what's next), so it stays
+   clear of Rosy's speech bubble. */
+.world__top {
   position: absolute;
-  top: 22px;
-  right: 22px;
+  top: 14px;
+  left: 286px;
+  right: 18px;
   z-index: 6;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-  max-width: 320px;
-  padding: 9px 14px 7px;
+  pointer-events: none;
+}
+.world__top > * {
+  pointer-events: auto;
+}
+.world__top .evolve-banner {
+  grid-column: 2;
+}
+.world__meter {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.evo-meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 5px 16px 5px 10px;
   background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box;
   border: 2px solid transparent;
-  border-radius: 18px;
+  border-radius: 999px;
   box-shadow: 0 3px 0 var(--cream-shadow);
 }
 
 .evo-meter__track {
-  --evo-gap: 10px;
+  --evo-gap: 8px;
+  flex: none;
   position: relative;
   display: flex;
   gap: var(--evo-gap);
@@ -497,15 +589,12 @@
   50% { box-shadow: 0 0 0 3px rgb(243 215 126 / 0.7), 0 0 18px 6px rgb(243 215 126 / 0.85); }
 }
 
-.evo-meter__next {
-  font-size: 0.78rem;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--text-2);
-}
-.evo-meter__next b {
+.evo-meter__name {
+  min-width: 64px;
   font-family: var(--font-head);
+  font-size: 1rem;
   color: var(--emerald);
+  animation: speech-in 0.4s ease both;
 }
 
 .pip-placeholder {
@@ -721,11 +810,6 @@
 
 /* ================= Evolve banner ================= */
 .evolve-banner {
-  position: absolute;
-  left: 50%; /* centred over Rosy */
-  top: -6px;
-  z-index: 4;
-  transform: translateX(-50%);
   padding: 4px 14px;
   background: var(--emerald);
   color: var(--gold-hi);
@@ -739,7 +823,13 @@
 }
 
 @keyframes banner-in {
-  from { transform: translateX(-50%) translateY(-30px) scale(0.6); opacity: 0; }
+  from { transform: translateY(-30px) scale(0.6); opacity: 0; }
+}
+.evolve-banner.is-leaving {
+  animation: banner-out 0.4s ease forwards;
+}
+@keyframes banner-out {
+  to { transform: translateY(-14px) scale(0.9); opacity: 0; }
 }
 
 /* ================= Debug panel ================= */
@@ -802,19 +892,98 @@
 /* ================= Chat window (docked at the bottom) ================= */
 /* Conversation on the left, the teaching box on the right, in one window. */
 .chat-window {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 18px;
-  height: 340px;
-  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 12px 16px 14px;
 }
 
+/* The question sits straight in the window (no box of its own): level pill and prompt
+   as a heading, notebook chips underneath. */
+.chat-window .chat {
+  height: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.chat-window .chat::after {
+  content: none;
+}
+.chat-window .chat__card {
+  flex-wrap: nowrap;
+  padding: 0 4px;
+  background: none;
+  color: var(--choc);
+  border: 0;
+  border-image: none;
+}
+.chat-window .chat__card .level-pill {
+  flex: none;
+  background: var(--lvl);
+  color: #fff;
+}
+.chat-window .chat__prompt {
+  font-size: 1rem;
+}
+.chat-window .chat__card .level-pill {
+  padding: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.chat__notes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  padding: 4px 4px 0;
+}
+.chat__notes .nb-chip {
+  padding: 2px 10px;
+  font-size: 0.78rem;
+}
+.chat__notes .notebook {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.chat__notes-label {
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+/* The answer box gets the whole width; buttons stack on its right. */
 .chat-window .teach {
-  min-height: 0;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
 }
 .chat-window .teach__input {
   flex: 1;
-  min-height: 0;
+  min-height: 70px;
+  padding: 9px 12px;
+  font-size: 0.95rem;
+  resize: none;
+}
+.chat-window .teach__actions {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.chat-window .teach__actions {
+  gap: 8px;
+}
+.chat-window .teach__actions .btn {
+  justify-content: center;
+  padding: 8px 18px;
+  font-size: 0.95rem;
+}
+.chat-window .teach__ended {
+  flex: 1;
 }
 
 .chat {
@@ -845,55 +1014,6 @@
   font-family: var(--font-head);
   font-size: 1.05rem;
   line-height: 1.25;
-}
-
-.chat__log {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--cream-row-border) transparent;
-}
-
-.bubble {
-  max-width: 82%;
-  padding: 9px 14px;
-  border-radius: 18px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  animation: bubble-pop 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-
-.bubble--pip {
-  align-self: flex-start;
-  background: var(--pip-bubble);
-  border: 2px solid var(--pip-bubble-border);
-  border-bottom-left-radius: 5px;
-  transform-origin: bottom left;
-}
-
-.bubble--student {
-  align-self: flex-end;
-  background: var(--choc);
-  color: var(--cream);
-  border: 2px solid var(--gold);
-  border-bottom-right-radius: 5px;
-  transform-origin: bottom right;
-}
-
-.bubble__who {
-  display: block;
-  font-family: var(--font-head);
-  font-size: 0.75rem;
-  color: var(--emerald);
-}
-
-.bubble--thinking {
-  color: var(--text-2);
 }
 
 .dots {
@@ -981,7 +1101,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bubble,
+  .reply,
   .dots i {
     animation: none;
   }
@@ -1322,7 +1442,6 @@
 .card-face--back,
 .card-face--front,
 .chat,
-.bubble--student,
 .evolve-banner,
 .level-opt.is-active {
   border-color: transparent;
@@ -1339,7 +1458,6 @@
 .hero__nametag,
 .evolve-banner,
 .level-opt.is-active { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
-.bubble--student { background: linear-gradient(var(--choc), var(--choc)) padding-box, var(--gold-grad) border-box; }
 .card-face--front { background: linear-gradient(var(--lvl), var(--lvl)) padding-box, var(--gold-grad) border-box; }
 .card-face--back {
   background:
@@ -1411,26 +1529,33 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 12px 16px 14px;
   animation: panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
+.growth-preview .card-area__heading {
+  font-size: 1.1rem;
+  margin: 0;
+}
 .growth-preview__note {
   margin: -8px 0 0;
   color: var(--text-2);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
 }
 .growth-preview__stages {
   position: relative;
   display: flex;
   justify-content: center;
-  gap: 14px;
+  gap: 10px;
   list-style: none;
   margin: 0;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 .growth-track {
   position: absolute;
@@ -1454,14 +1579,14 @@
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 8px;
-  border: var(--border-w) solid transparent;
+  gap: 6px;
+  padding: 4px 11px 4px 5px;
+  border: 2px solid transparent;
   border-radius: 999px;
   background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box;
   font-family: var(--font-head);
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.85rem;
   color: var(--text-2);
   cursor: pointer;
   transition:
@@ -1494,12 +1619,12 @@
 .growth-step__num {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--gold-grad);
   color: var(--choc);
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .growth-step.is-current .growth-step__num { transform: rotate(360deg); }
@@ -1507,9 +1632,13 @@
 .growth-preview__actions {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
 }
-.growth-preview__play { min-width: 172px; justify-content: center; }
+.growth-preview__actions .btn {
+  padding: 7px 16px;
+  font-size: 0.9rem;
+}
+.growth-preview__play { min-width: 150px; justify-content: center; }
 .growth-preview .btn {
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s, opacity 0.3s, filter 0.25s;
 }
@@ -1537,7 +1666,7 @@
 
 /* ================= Review box (sidebar) ================= */
 .review-box {
-  padding: 12px 14px 14px;
+  padding: 9px 11px 11px;
   border: 2px solid transparent;
   border-radius: var(--r-sm);
   background: linear-gradient(#fff7e2, #fff7e2) padding-box, var(--gold-grad) border-box;
@@ -1547,9 +1676,9 @@
 .review-box__title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 9px;
-  font-size: 1rem;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 0.9rem;
   color: var(--choc);
 }
 
@@ -1572,11 +1701,11 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 4px 9px;
+  border-radius: 9px;
   background: var(--cream-row);
   border: 1.5px solid var(--cream-row-border);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
 }
 
 .review-box__when {
@@ -1595,7 +1724,7 @@
 }
 
 .review-box__empty {
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text-2);
