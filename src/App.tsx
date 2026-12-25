@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, TopicProgress } from '../shared/types';
 import { Header } from './components/Header';
 import { Sidebar, type ConceptRowData } from './components/Sidebar';
-import { EvolutionMeter, ReplyBubble, SpeechBox, World } from './components/Scene';
+import { Backdrop, EvolutionMeter, ReplyBubble, SpeechBox, World } from './components/Scene';
 import { StatsPage } from './components/StatsPage';
 import { CardPopup, CardPopupReopen } from './components/CardPopup';
 import { ChatInput, ChatPanel } from './components/Chat';
@@ -301,7 +301,10 @@ export default function App() {
 
   if (!topic || !progress || pickerOpen) {
     return (
-      <div className="app">
+      <div className="app app--meadow">
+        <div className="page-meadow" aria-hidden="true">
+          <Backdrop followPointer={false} />
+        </div>
         {header}
         <TopicPicker onCreated={createTopic} />
       </div>

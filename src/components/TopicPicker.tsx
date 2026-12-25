@@ -36,7 +36,7 @@ type Feedback =
 export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic) => void; onCancel?: () => void }) {
   const [notes, setNotes] = useState('');
   const [notesTitle, setNotesTitle] = useState('');
-  const [level, setLevel] = useState<StudentLevel>('high');
+  const [level, setLevel] = useState<StudentLevel>('university');
   const [loadingFor, setLoadingFor] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dragging, setDragging] = useState(false);

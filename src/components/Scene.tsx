@@ -5,10 +5,10 @@ import { StageIcon } from './icons';
 import { Meadow3D } from './Meadow3D';
 
 /** The meadow behind Rosy: a 3D outdoor scene (see src/scene/meadow.ts). */
-export function Backdrop() {
+export function Backdrop({ followPointer = true }: { followPointer?: boolean }) {
   return (
     <div className="backdrop" aria-hidden="true">
-      <Meadow3D />
+      <Meadow3D followPointer={followPointer} />
     </div>
   );
 }

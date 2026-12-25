@@ -316,6 +316,19 @@
   pointer-events: none;
 }
 
+/* The start page stands in the same meadow as the game: the scene is pinned to the
+   window behind it, so the long review screen scrolls over it. */
+.page-meadow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 62%);
+}
+.app--meadow > .picker {
+  position: relative;
+  z-index: 1;
+}
+
 /* The 3D meadow canvas fills the world; it fades in once three.js has drawn a frame. */
 .meadow3d {
   position: absolute;
