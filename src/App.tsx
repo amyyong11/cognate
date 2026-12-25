@@ -3,7 +3,7 @@ import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, Topic
 import { Header } from './components/Header';
 import { Sidebar, type ConceptRowData } from './components/Sidebar';
 import { SpeechBox, World } from './components/Scene';
-import { CardGrid } from './components/CardGrid';
+import { CardPopup, CardPopupReopen } from './components/CardPopup';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
 import { GrowthPreview } from './components/GrowthPreview';
@@ -56,6 +56,7 @@ export default function App() {
   useEffect(() => sessionStorage.setItem(SESSION_TOPICS_KEY, JSON.stringify(sessionTopics)), [sessionTopics]);
 
   const [phase, setPhase] = useState<Phase>('pick');
+  const [cardsOpen, setCardsOpen] = useState(true); // the card popup, during the pick phase
   const [hand, setHand] = useState<Card[] | null>(null); // null = still being written ("Shuffling…")
   const [banner, setBanner] = useState<string | null>(null);
   const pipRef = useRef<PipHandle>(null);
@@ -203,6 +204,7 @@ export default function App() {
     chat.finish();
     previewExit();
     setPhase('pick');
+    setCardsOpen(true);
     dealFrom(e.topic, e.progress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topicId]);
@@ -223,6 +225,7 @@ export default function App() {
     const p = (outcome && recordOutcome(outcome, false)) || saveRef.current.topics[topic.id].progress;
     pipRef.current?.play('idle');
     setPhase('pick');
+    setCardsOpen(true);
     if (p.nextHand?.length) dealFrom(topic, p);
     else {
       // No pre-written hand yet: wait for the one in flight (or write one) while "Shuffling…".
@@ -317,11 +320,14 @@ export default function App() {
               <ChatPanel card={chat.card} messages={chat.messages} thinking={chat.thinking} covered={chat.covered} />
               <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
             </section>
-          ) : (
-            <CardGrid cards={hand} heading={hand ? 'Pick a card' : 'Shuffling…'} locked={!hand} onPick={pickCard} />
+          ) : cardsOpen ? null : (
+            <CardPopupReopen ready={!!hand} onOpen={() => setCardsOpen(true)} />
           )
         }
       />
+      {!preview && phase === 'pick' && cardsOpen && (
+        <CardPopup cards={hand} onPick={pickCard} onClose={() => setCardsOpen(false)} />
+      )}
 
       <DebugPanel>
         <DebugSection title={`Growth stage (now ${progress.stage}: ${STAGE_NAMES[progress.stage - 1]})`}>

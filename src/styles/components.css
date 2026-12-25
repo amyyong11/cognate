@@ -570,43 +570,6 @@
   margin-bottom: 4px;
 }
 
-/* The hand: portrait cards in one fanned row. Each slot carries its fan angle and
-   height (set inline by CardGrid); hovering a card lifts it out of the fan. */
-.card-hand {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 20px 0 16px; /* room for a lifted card below the heading */
-}
-
-.card-hand__slot {
-  position: relative;
-  z-index: var(--fan-z, 1);
-  transform: translateY(var(--fan-y, 0)) rotate(var(--fan-r, 0));
-  transform-origin: 50% 130%;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.card-hand__slot:has(.card:not(:disabled)):hover,
-.card-hand__slot:has(.card:focus-visible) {
-  z-index: 20;
-  transform: translateY(calc(var(--fan-y, 0px) - 16px)) rotate(calc(var(--fan-r, 0deg) * 0.4)) scale(1.04);
-}
-
-.card-hand__slot:has(.card:not(:disabled)):hover .card-face--back {
-  box-shadow: var(--rim), 0 5px 0 var(--choc-deep), 0 16px 22px rgb(52 28 15 / 0.28);
-}
-
-@media (max-width: 900px) {
-  .card-hand {
-    flex-wrap: wrap;
-  }
-  .card-hand__slot {
-    transform: none;
-  }
-}
-
 .card {
   position: relative;
   width: 116px;
@@ -1676,7 +1639,159 @@
   .evo-meter__stage.is-current {
     animation: none;
   }
-  .card-hand__slot {
-    transition: none;
+}
+
+/* ================= Card popup =================
+   The hand is dealt in a popup over the meadow: gold rays turn behind, six cards fly
+   out of the middle into a fan, the picked one flies to the centre and flips, the
+   rest drop away, and the popup fades into the chat. */
+.card-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 46%, rgb(10 64 46 / 0.6), rgb(3 22 15 / 0.86));
+  backdrop-filter: blur(3px);
+  animation: popup-in 0.35s ease both;
+}
+.card-popup.is-leaving {
+  animation: popup-out 0.35s ease forwards;
+}
+@keyframes popup-in { from { opacity: 0; } }
+@keyframes popup-out { to { opacity: 0; } }
+
+.card-popup__rays {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 1600px;
+  height: 1600px;
+  margin: -800px 0 0 -800px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgb(255 236 170 / 0.55) 0%, rgb(243 215 126 / 0.18) 14%, transparent 34%),
+    repeating-conic-gradient(rgb(243 215 126 / 0.17) 0deg 8deg, transparent 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 58%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 58%);
+  animation: rays-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both, rays-spin 50s linear infinite;
+  pointer-events: none;
+}
+@keyframes rays-in { from { opacity: 0; scale: 0.4; } }
+@keyframes rays-spin { to { rotate: 360deg; } }
+
+.card-popup__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-popup__title {
+  font-size: 2.6rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff3c4 0%, #f3d77e 38%, #d4af37 55%, #b08619 78%, #f3d77e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 var(--choc-deep));
+  animation: title-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes title-pop { from { transform: translateY(24px) scale(0.3); opacity: 0; } }
+
+.card-popup__hand {
+  display: flex;
+  gap: 14px;
+  padding: 34px 0 40px;
+}
+
+.card-popup .card {
+  width: 140px;
+  height: 210px; /* 2:3 */
+}
+
+.card-popup__slot {
+  position: relative;
+  z-index: var(--fan-z, 1);
+  transform: translateY(var(--fan-y)) rotate(var(--fan-r));
+  transform-origin: 50% 130%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s;
+  animation: card-deal 0.75s cubic-bezier(0.3, 1.35, 0.5, 1) var(--deal-delay) backwards;
+}
+@keyframes card-deal {
+  from { transform: translate(var(--deal-x), 220px) rotate(-200deg) scale(0.25); opacity: 0; }
+  45% { opacity: 1; }
+  to { transform: translateY(var(--fan-y)) rotate(var(--fan-r)); }
+}
+
+.card-popup__slot:has(.card:not(:disabled)):hover,
+.card-popup__slot:has(.card:focus-visible) {
+  z-index: 20;
+  transform: translateY(calc(var(--fan-y) - 24px)) rotate(calc(var(--fan-r) * 0.3)) scale(1.07);
+}
+.card-popup__slot:has(.card:not(:disabled)):hover .card-face--back,
+.card-popup__slot:has(.card:focus-visible) .card-face--back {
+  box-shadow: var(--rim), 0 5px 0 var(--choc-deep), 0 0 26px 6px rgb(243 215 126 / 0.6);
+}
+
+/* The pick: to the centre, bigger, face up; the others fall away. */
+.card-popup__slot.is-chosen {
+  z-index: 30;
+  transform: translate(var(--dx), calc(var(--dy) + var(--fan-y))) scale(1.6);
+  transition: transform 0.65s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.card-popup__slot.is-chosen .card-face--front {
+  box-shadow: var(--rim), 0 0 0 3px var(--gold-hi), 0 0 44px 14px rgb(243 215 126 / 0.65);
+}
+.card-popup__slot.is-gone {
+  transform: translateY(calc(var(--fan-y) + 360px)) rotate(calc(var(--fan-r) * 4)) scale(0.7);
+  opacity: 0;
+  transition:
+    transform 0.55s cubic-bezier(0.5, 0, 0.75, 0) var(--gone-delay),
+    opacity 0.45s ease var(--gone-delay);
+}
+
+.card-popup__hint {
+  color: var(--cream);
+  font-size: 1.05rem;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+.has-chosen .card-popup__hint {
+  color: var(--gold-hi);
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  animation: title-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.35s both;
+}
+
+.card-popup__later {
+  margin-top: 4px;
+}
+
+/* Back in the dock when the popup is closed */
+.reopen-cards {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 16px 24px;
+  font-size: 1.05rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-popup__rays {
+    animation: rays-in 0.3s ease both;
+  }
+  .card-popup__slot,
+  .card-popup__title {
+    animation: none;
+  }
+  .card-popup__slot.is-chosen,
+  .card-popup__slot.is-gone {
+    transition-duration: 0.2s;
+    transition-delay: 0s;
   }
 }
