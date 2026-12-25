@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDownIcon, DeerFaceIcon, GearIcon, PageIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, DeerFaceIcon, GearIcon, PageIcon, PlusIcon, WordmarkFlourish } from './icons';
 
 export interface TopicMenuItem {
   id: string;
@@ -42,7 +42,10 @@ export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onN
     <header className="header">
       <button type="button" className="header__brand" onClick={onHome} aria-label="Cognate home">
         <DeerFaceIcon size={36} />
-        <span className="header__name">Cognate</span>
+        <span className="wordmark">
+          <span className="header__name">Cognate</span>
+          <WordmarkFlourish className="wordmark__flourish" />
+        </span>
       </button>
 
       <div className="header__right">

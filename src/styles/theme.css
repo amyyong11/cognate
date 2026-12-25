@@ -46,10 +46,19 @@
   --cream-row-border: #e3cc8e;
   --cream-shadow: #c9ad6a;
 
-  /* Scene */
+  /* Scene, back to front */
   --sky: #cfe9d9;
+  --sky-top: #b6e0cc;
+  --sky-bottom: #e8f5e6;
+  --hill-far: #b3dcc6;
+  --hill-mid: #82c6a4;
+  --tree-far: #9dd0b6;
+  --tree-near: #5aa585;
   --hill-1: #3fa27a;
   --hill-2: #1f7d5a;
+
+  /* Paper grain for the cream panels: faint warm noise, tiled */
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.32 0 0 0 0 0.15 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* Chat */
   --pip-bubble: #e2f3ea;

@@ -242,71 +242,84 @@
 }
 
 /* ================= Scene ================= */
+/* Rosy is the hero: centred on a mound, speech box to her right. While chatting she
+   moves to the left column and the chat takes the rest. */
 .scene {
   position: relative;
-  height: 320px;
-  background: var(--sky);
+  height: 430px;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr); /* fixed height: the chat log scrolls instead of growing */
   align-items: center;
-  padding: 18px 24px 18px 12px;
+  padding: 14px 24px;
   gap: 12px;
 }
 
-.hills {
+/* ---- Backdrop: sky, sun, far hills, trees, grass, drifting specks ---- */
+.backdrop {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 46%;
+  inset: 0;
   pointer-events: none;
 }
 
-.stage-pill {
+.backdrop__sun {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 2;
-  display: flex;
-  gap: 2px;
-  list-style: none;
-  margin: 0;
-  padding: 5px 12px;
-  background: var(--cream-2);
-  border: 3px solid var(--gold);
-  border-radius: 999px;
-  font-family: var(--font-head);
-  font-size: 0.8rem;
-  color: var(--text-2);
-  box-shadow: var(--rim), 0 3px 0 var(--cream-shadow);
+  left: 9%;
+  top: -110px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 246 206 / 0.95) 0%, rgb(255 233 168 / 0.6) 20%, rgb(255 224 150 / 0.2) 44%, rgb(255 224 150 / 0) 68%);
 }
 
-.stage-pill li + li::before {
-  content: '›';
-  display: inline-block; /* keeps the current stage's underline off the separator */
-  margin: 0 5px;
-  color: var(--cream-row-border);
+.backdrop__hills {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 62%;
 }
 
-.stage-pill .is-past {
-  color: var(--text);
+.backdrop__grass {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 24%;
 }
 
-.stage-pill .is-current {
-  color: var(--emerald);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--gold);
+.backdrop__tree {
+  position: absolute;
+  height: auto;
+}
+.backdrop__tree--l1 { left: -26px; bottom: 15%; width: 128px; }
+.backdrop__tree--l2 { left: 70px; bottom: 12%; width: 86px; }
+.backdrop__tree--r1 { right: -30px; bottom: 15%; width: 140px; }
+.backdrop__tree--r2 { right: 84px; bottom: 12%; width: 80px; }
+
+.specks i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 0%, #f3d77e 45%, rgb(243 215 126 / 0) 75%);
+  box-shadow: 0 0 8px 2px rgb(243 215 126 / 0.45);
+  opacity: 0;
+  animation: speck-drift linear infinite;
 }
 
+@keyframes speck-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translate(16px, -46px); }
+  85% { opacity: 0.75; }
+  100% { transform: translate(-8px, -96px); opacity: 0; }
+}
+
+/* ---- Rosy on her mound ---- */
 .scene__pip {
   position: relative;
   z-index: 1;
+  grid-column: 2;
   align-self: end;
   justify-self: center;
   display: flex;
@@ -314,8 +327,41 @@
   align-items: center;
 }
 
+.scene__pip .pip {
+  width: 350px;
+  height: 350px;
+}
+
+.scene__halo {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: -1;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgb(255 252 228 / 0.9) 0%, rgb(255 242 196 / 0.5) 34%, rgb(255 242 196 / 0) 66%);
+  animation: halo-breathe 6s ease-in-out infinite;
+}
+
+@keyframes halo-breathe {
+  50% { transform: translate(-50%, -50%) scale(1.06); opacity: 0.85; }
+}
+
+.scene__mound {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  z-index: -1;
+  width: 330px;
+  height: 82px;
+  transform: translateX(-50%);
+}
+
 .scene__nametag {
-  margin-top: -8px;
+  position: relative;
+  margin-top: -22px;
   padding: 2px 14px;
   background: var(--emerald);
   color: #fff;
@@ -328,12 +374,109 @@
 .scene__side {
   position: relative;
   z-index: 1;
+  grid-column: 3;
   align-self: stretch;
   display: flex;
   align-items: center;
   min-width: 0;
   min-height: 0;
-  padding-top: 34px; /* clear the stage pill */
+  padding-top: 76px; /* clear the evolution meter */
+}
+
+/* ---- Evolution meter ---- */
+.evo-meter {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  padding: 9px 14px 7px;
+  background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  box-shadow: 0 3px 0 var(--cream-shadow);
+}
+
+.evo-meter__track {
+  --evo-gap: 10px;
+  position: relative;
+  display: flex;
+  gap: var(--evo-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.evo-meter__track::before,
+.evo-meter__track::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+}
+.evo-meter__track::before {
+  right: 17px;
+  background: var(--cream-row-border);
+}
+.evo-meter__track::after {
+  width: calc((100% - 34px) * var(--evo-frac));
+  background: var(--gold-grad-h);
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.evo-meter__stage {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cream-2);
+  border: 2px solid var(--cream-row-border);
+  opacity: 0.6;
+  filter: grayscale(0.7);
+  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.4s, filter 0.4s;
+}
+.evo-meter__stage svg {
+  width: 26px;
+  height: 26px;
+}
+.evo-meter__stage.is-past {
+  opacity: 1;
+  filter: none;
+  border-color: var(--gold);
+}
+.evo-meter__stage.is-current {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.25);
+  background: linear-gradient(#fff7dc, #fff7dc) padding-box, var(--gold-grad) border-box;
+  border-color: transparent;
+  animation: evo-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes evo-glow {
+  0%, 100% { box-shadow: 0 0 0 2px rgb(243 215 126 / 0.5), 0 0 10px 3px rgb(243 215 126 / 0.6); }
+  50% { box-shadow: 0 0 0 3px rgb(243 215 126 / 0.7), 0 0 18px 6px rgb(243 215 126 / 0.85); }
+}
+
+.evo-meter__next {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-2);
+}
+.evo-meter__next b {
+  font-family: var(--font-head);
+  color: var(--emerald);
 }
 
 .pip-placeholder {
@@ -350,7 +493,7 @@
 /* Speech box */
 .speech {
   position: relative;
-  max-width: 460px;
+  max-width: 380px;
   padding: 16px 20px;
   background: var(--cream-2);
   border: var(--border-w) solid var(--gold);
@@ -362,10 +505,10 @@
   /* tail pointing at Rosy */
   content: '';
   position: absolute;
-  left: -16px;
-  top: 50%;
-  width: 22px;
-  height: 22px;
+  left: -15px;
+  top: 58%;
+  width: 26px;
+  height: 26px;
   background: var(--cream-2);
   border-left: var(--border-w) solid var(--gold);
   border-bottom: var(--border-w) solid var(--gold);
@@ -395,29 +538,55 @@
   text-align: center;
   font-size: 1.4rem;
   color: var(--choc);
-  margin-bottom: 14px;
+  margin-bottom: 4px;
 }
 
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 134px);
-  gap: 16px 24px;
+/* The hand: portrait cards in one fanned row. Each slot carries its fan angle and
+   height (set inline by CardGrid); hovering a card lifts it out of the fan. */
+.card-hand {
+  display: flex;
   justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 0 16px; /* room for a lifted card below the heading */
+}
+
+.card-hand__slot {
+  position: relative;
+  z-index: var(--fan-z, 1);
+  transform: translateY(var(--fan-y, 0)) rotate(var(--fan-r, 0));
+  transform-origin: 50% 130%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-hand__slot:has(.card:not(:disabled)):hover,
+.card-hand__slot:has(.card:focus-visible) {
+  z-index: 20;
+  transform: translateY(calc(var(--fan-y, 0px) - 16px)) rotate(calc(var(--fan-r, 0deg) * 0.4)) scale(1.04);
+}
+
+.card-hand__slot:has(.card:not(:disabled)):hover .card-face--back {
+  box-shadow: var(--rim), 0 5px 0 var(--choc-deep), 0 16px 22px rgb(52 28 15 / 0.28);
+}
+
+@media (max-width: 900px) {
+  .card-hand {
+    flex-wrap: wrap;
+  }
+  .card-hand__slot {
+    transform: none;
+  }
 }
 
 .card {
   position: relative;
-  width: 134px;
-  height: 170px;
+  width: 116px;
+  height: 174px; /* 2:3, like a playing card */
   padding: 0;
   border: none;
   background: none;
   perspective: 900px;
-  transition: transform 0.15s, opacity 0.3s;
-}
-
-.card:not(:disabled):hover {
-  transform: translateY(-6px) rotate(-1deg);
+  transition: opacity 0.3s;
 }
 
 .card.is-dimmed {
@@ -561,7 +730,7 @@
 /* ================= Evolve banner ================= */
 .evolve-banner {
   position: absolute;
-  left: calc(12px + 135px); /* centred over Rosy's column */
+  left: 50%; /* centred over Rosy */
   top: 16px;
   z-index: 4;
   transform: translateX(-50%);
@@ -640,8 +809,12 @@
 
 /* ================= Chat phase ================= */
 .scene--chat {
-  height: 440px;
+  height: 470px;
+  grid-template-columns: 350px minmax(0, 1fr);
 }
+.scene--chat .scene__pip { grid-column: 1; }
+.scene--chat .scene__side { grid-column: 2; padding-top: 86px; }
+.scene--chat .evolve-banner { left: calc(24px + 175px); }
 
 .chat {
   width: 100%;
@@ -1143,7 +1316,6 @@
 .btn,
 .round-btn,
 .topic-menu__list,
-.stage-pill,
 .scene__nametag,
 .speech,
 .card-face--back,
@@ -1156,13 +1328,12 @@
   background-origin: border-box;
 }
 
-.panel { background: linear-gradient(var(--cream), var(--cream)) padding-box, var(--gold-grad) border-box; }
-.scene.panel { background: linear-gradient(var(--sky), var(--sky)) padding-box, var(--gold-grad) border-box; }
+.panel { background: var(--paper) padding-box, linear-gradient(var(--cream), var(--cream)) padding-box, var(--gold-grad) border-box; }
+.scene.panel { background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 72%) padding-box, var(--gold-grad) border-box; }
 .btn--primary { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
 .btn--cream,
 .round-btn,
 .topic-menu__list,
-.stage-pill,
 .speech,
 .chat { background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box; }
 .scene__nametag,
@@ -1363,4 +1534,113 @@
   .growth-track__fill,
   .preview-btn,
   .growth-preview .btn { transition: none; }
+}
+
+/* ================= Review box (sidebar) ================= */
+.review-box {
+  padding: 12px 14px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  background: linear-gradient(#fff7e2, #fff7e2) padding-box, var(--gold-grad) border-box;
+  box-shadow: 0 3px 0 var(--cream-shadow);
+}
+
+.review-box__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  font-size: 1rem;
+  color: var(--choc);
+}
+
+.review-box__clock {
+  flex: none;
+  color: #b08619;
+}
+
+.review-box__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-box__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--cream-row);
+  border: 1.5px solid var(--cream-row-border);
+  font-size: 0.9rem;
+}
+
+.review-box__when {
+  flex: none;
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.review-box__item.is-due {
+  border-color: var(--gold);
+  background: #fff1c4;
+}
+.review-box__item.is-due .review-box__when {
+  color: var(--lvl-apply);
+}
+
+.review-box__empty {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* ================= Polish ================= */
+/* Double gold border: a thin inner line just inside each main panel's trim. */
+.panel {
+  position: relative;
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: 4;
+  border: 1.5px solid rgb(201 154 46 / 0.6);
+  border-radius: calc(var(--r-xl) - var(--border-w) - 5px);
+  pointer-events: none;
+}
+
+/* Wordmark flourish */
+.wordmark {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wordmark__flourish {
+  width: 118px;
+  height: 14px;
+  margin-top: -4px;
+  filter: drop-shadow(0 2px 0 var(--choc-deep));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specks i {
+    animation: none;
+    opacity: 0.6;
+  }
+  .scene__halo,
+  .evo-meter__stage.is-current {
+    animation: none;
+  }
+  .card-hand__slot {
+    transition: none;
+  }
 }

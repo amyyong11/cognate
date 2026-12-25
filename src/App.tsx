@@ -10,7 +10,8 @@ import { GrowthPreview } from './components/GrowthPreview';
 import { DebugPanel, DebugSection } from './components/DebugPanel';
 import { Pip, type PipHandle } from './pip/Pip';
 import { LEVEL_META, MAX_STAGE, STAGE_BLURBS, STAGE_NAMES } from './learning/config';
-import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
+import { applyOutcome, levelFill, newConceptMemory, nextStageGoal, stageFor } from './learning/levels';
+import { gameNow, isDue, reviewQueue } from './learning/memory';
 import { buildHand } from './learning/hand';
 import { loadSave, newProgress, writeSave } from './state/store';
 import { useChat } from './state/useChat';
@@ -35,6 +36,13 @@ export default function App() {
   const topic = entry?.topic ?? null;
   const progress = entry?.progress ?? null;
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Re-render once a minute so review times ("in 3 h", "Now") stay current.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Topics made in this session (this browser tab). The nav menu lists only these, plus
   // whatever is open, so old saved topics don't pile up. sessionStorage clears with the tab.
@@ -266,21 +274,25 @@ export default function App() {
     );
   }
 
+  const now = gameNow(progress);
   const rows: ConceptRowData[] = topic.concepts.map((concept) => {
     const m = progress.memory[concept.id] ?? newConceptMemory();
-    return { concept, level: m.level, fill: levelFill(m), dueForReview: false };
+    return { concept, level: m.level, fill: levelFill(m), dueForReview: isDue(m, now) };
   });
   const shownStage = preview?.stage ?? progress.stage;
+  // In the preview, show each stage's rule; otherwise what's still missing, with counts.
+  const goal = preview ? nextStageGoal(preview.stage, topic) : nextStageGoal(progress.stage, topic, progress);
   const outcomes = topic.concepts.flatMap((c) => progress.memory[c.id]?.history ?? []).sort((a, b) => a.at - b.at);
 
   return (
     <div className="app">
       {header}
       <div className="layout">
-        <Sidebar rows={rows} />
+        <Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />
         <main className="main">
           <Scene
             stage={shownStage}
+            goal={goal}
             banner={banner}
             chat={phase === 'chat'}
             pip={<Pip ref={pipRef} stage={shownStage} />}

@@ -122,3 +122,114 @@ export function CheckIcon({ size = 13, ...rest }: P) {
     </svg>
   );
 }
+
+// ---------- Growth stage icons (evolution meter) ----------
+const FUR = '#e2a873';
+const FUR_DARK = '#c98a4f';
+const MUZZLE = '#fbe9d2';
+const ANTLER = '#9a6a3f';
+const PINK = '#f28bb0';
+
+/** Chibi deer head for the stage icons. Antlers and extras are drawn by the caller. */
+function DeerHead({ y = 0 }: { y?: number }) {
+  return (
+    <g transform={`translate(0 ${y})`}>
+      <ellipse cx="8" cy="19" rx="5.5" ry="3.2" transform="rotate(-28 8 19)" fill={FUR_DARK} />
+      <ellipse cx="32" cy="19" rx="5.5" ry="3.2" transform="rotate(28 32 19)" fill={FUR_DARK} />
+      <ellipse cx="8.6" cy="19" rx="3" ry="1.6" transform="rotate(-28 8.6 19)" fill="#f6c9b0" />
+      <ellipse cx="31.4" cy="19" rx="3" ry="1.6" transform="rotate(28 31.4 19)" fill="#f6c9b0" />
+      <ellipse cx="20" cy="24" rx="11" ry="11" fill={FUR} />
+      <ellipse cx="20" cy="29.5" rx="6" ry="4.6" fill={MUZZLE} />
+      <circle cx="15.5" cy="23" r="2.1" fill="#33200f" />
+      <circle cx="24.5" cy="23" r="2.1" fill="#33200f" />
+      <circle cx="16.1" cy="22.4" r="0.7" fill="#fff" />
+      <circle cx="25.1" cy="22.4" r="0.7" fill="#fff" />
+      <ellipse cx="20" cy="28" rx="1.7" ry="1.2" fill="#33200f" />
+      <ellipse cx="12.5" cy="27" rx="1.8" ry="1.1" fill={PINK} opacity="0.55" />
+      <ellipse cx="27.5" cy="27" rx="1.8" ry="1.1" fill={PINK} opacity="0.55" />
+    </g>
+  );
+}
+
+const Bow = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M0 0 L-4.5 -3 L-4.5 3 Z M0 0 L4.5 -3 L4.5 3 Z" fill={PINK} />
+    <circle r="1.5" fill="#e0628f" />
+  </g>
+);
+
+/** One small icon per growth stage: egg → hatchling → baby → juvenile → adult → guardian. */
+export function StageIcon({ stage, size = 30, ...rest }: P & { stage: number }) {
+  return (
+    <svg viewBox="0 0 40 40" {...base(size, rest)}>
+      {stage === 1 && (
+        <>
+          <ellipse cx="20" cy="22" rx="11" ry="14" fill="#fbf1e2" />
+          <circle cx="15" cy="17" r="2" fill="#f0b98a" />
+          <circle cx="24" cy="23" r="2.6" fill="#f0b98a" />
+          <circle cx="16" cy="28" r="1.6" fill="#f0b98a" />
+          <path d="M9.5 27 l3.5 -3 l3.5 3 l3.5 -3 l3.5 3 l3.5 -3 l3.5 3 C30 33 26 36 20 36 C14 36 10 33 9.5 27 Z" fill="#e9b588" />
+          <Bow x={25} y={9} />
+        </>
+      )}
+      {stage === 2 && (
+        <>
+          <DeerHead y={-2} />
+          <path d="M7 27 l3.5 -3 l3.5 3 l3.5 -3 l3.5 3 l3.5 -3 l3.5 3 l3.5 -3 l3.5 3 C33 34 27 38 20 38 C13 38 7.5 34 7 27 Z" fill="#fbf1e2" />
+          <circle cx="14" cy="32" r="1.6" fill="#f0b98a" />
+          <circle cx="25" cy="33" r="2" fill="#f0b98a" />
+        </>
+      )}
+      {stage >= 3 && <DeerHead y={1} />}
+      {stage === 3 && <Bow x={27} y={13} />}
+      {stage === 4 && (
+        <path d="M15 15 L13 8 M13.5 10 L10.5 8.5 M25 15 L27 8 M26.5 10 L29.5 8.5" stroke={ANTLER} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      )}
+      {stage >= 5 && (
+        <path
+          d="M15 15 L12 5 M13 8 L8 6 M12.6 6.4 L14.5 2 M25 15 L28 5 M27 8 L32 6 M27.4 6.4 L25.5 2"
+          stroke={ANTLER}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          fill="none"
+        />
+      )}
+      {stage === 5 && <Bow x={20} y={36} />}
+      {stage === 6 && (
+        <>
+          {[[8, 6], [14.5, 2], [32, 6], [25.5, 2]].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="2.3" fill={PINK} />
+          ))}
+          <path d="M20 13.5 l1.2 2.6 l2.8 0.3 l-2.1 1.9 l0.6 2.8 l-2.5 -1.4 l-2.5 1.4 l0.6 -2.8 l-2.1 -1.9 l2.8 -0.3 Z" fill="#f3d77e" stroke="#b08619" strokeWidth="0.6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Gold swash under the "Cognate" wordmark: two curls meeting at a small diamond. */
+export function WordmarkFlourish(props: SVGProps<SVGSVGElement>) {
+  const id = useId().replace(/:/g, '');
+  const gold = `url(#f${id})`;
+  return (
+    <svg viewBox="0 0 120 14" aria-hidden="true" focusable="false" {...props}>
+      <defs>
+        <linearGradient id={`f${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#b08619" />
+          <stop offset="0.25" stopColor="#f8de86" />
+          <stop offset="0.5" stopColor="#fff3c4" />
+          <stop offset="0.75" stopColor="#f8de86" />
+          <stop offset="1" stopColor="#b08619" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M4 9 C10 3 16 3 18 6 C20 9 16 11 14 8 M18 6 C30 10 44 9 54 7 M116 9 C110 3 104 3 102 6 C100 9 104 11 106 8 M102 6 C90 10 76 9 66 7"
+        stroke={gold}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path d="M60 3 L64 7 L60 11 L56 7 Z" fill={gold} />
+    </svg>
+  );
+}
