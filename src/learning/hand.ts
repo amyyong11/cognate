@@ -42,40 +42,58 @@ const MAX_SLOTS_PER_REQUEST = 8;
  * Write cards for `slots` (AI where possible, templates otherwise), in batches the
  * server accepts. Returns one card per slot, in order.
  */
-async function writeCards(topic: Topic, slots: Slot[], learner: LearnerConceptSummary[], concepts = topic.concepts) {
+async function writeCards(
+  topic: Topic,
+  slots: Slot[],
+  learner: LearnerConceptSummary[],
+  opts: {
+    /** Concepts the writer sees: by default only those in each batch. */
+    concepts?: 'batch' | 'all';
+    batchSize?: number;
+    /** Called as each batch of cards is ready, in any order. */
+    onBatch?: (cards: Card[]) => void;
+  } = {},
+): Promise<Card[]> {
+  const { concepts = 'batch', batchSize = MAX_SLOTS_PER_REQUEST, onBatch } = opts;
   const stamp = newStamp();
-  const batches: Slot[][] = [];
-  for (let i = 0; i < slots.length; i += MAX_SLOTS_PER_REQUEST) batches.push(slots.slice(i, i + MAX_SLOTS_PER_REQUEST));
   const fromNotes = !!(topic.sourceText || topic.sourceFileName);
-  const written = await Promise.all(
-    batches.map((batch) => {
+  const batches: { start: number; slots: Slot[] }[] = [];
+  for (let i = 0; i < slots.length; i += batchSize) batches.push({ start: i, slots: slots.slice(i, i + batchSize) });
+
+  const done = await Promise.all(
+    batches.map(async ({ start, slots: batch }) => {
       const ids = new Set(batch.map((s) => s.conceptId));
       const req: HandRequest = {
         topic: { title: topic.title, level: topic.level, fromNotes },
-        concepts: concepts.filter((c) => ids.has(c.id)),
+        concepts: concepts === 'all' ? topic.concepts : topic.concepts.filter((c) => ids.has(c.id)),
         slots: batch,
         learner: learner.filter((l) => ids.has(l.conceptId)),
       };
-      return writeHand(req).then((r) => r.cards);
+      const { cards } = await writeHand(req);
+      const made = batch.map((slot, j): Card => {
+        const id = `${stamp}-${start + j}`;
+        const ai = cards.find((c) => c.slotIndex === j);
+        const concept = topic.concepts.find((c) => c.id === slot.conceptId)!;
+        if (!ai) return templateCard(slot, concept, topic.concepts, id);
+        const { slotIndex: _drop, ...rest } = ai;
+        return { ...rest, id, conceptId: slot.conceptId, level: slot.level, kind: slot.kind, reason: slot.reason, source: 'ai' };
+      });
+      onBatch?.(made);
+      return made;
     }),
   );
-  return slots.map((slot, i): Card => {
-    const id = `${stamp}-${i}`;
-    const b = Math.floor(i / MAX_SLOTS_PER_REQUEST);
-    const ai = written[b].find((c) => c.slotIndex === i % MAX_SLOTS_PER_REQUEST);
-    const concept = topic.concepts.find((c) => c.id === slot.conceptId)!;
-    if (!ai) return templateCard(slot, concept, topic.concepts, id);
-    const { slotIndex: _drop, ...rest } = ai;
-    return { ...rest, id, conceptId: slot.conceptId, level: slot.level, kind: slot.kind, reason: slot.reason, source: 'ai' };
-  });
+  return done.flat();
 }
 
-/** Every card for a topic made from notes: each idea at each level, in teaching order. */
-export function buildDeck(topic: Topic): Promise<Card[]> {
+/**
+ * Every card for a topic made from notes: each idea at each level, in teaching order.
+ * One request per idea, all at once, so each idea's cards arrive as soon as they're written.
+ */
+export function buildDeck(topic: Topic, onBatch?: (cards: Card[]) => void): Promise<Card[]> {
   const slots: Slot[] = topic.concepts.flatMap((c) =>
     LEVELS.map((level) => ({ conceptId: c.id, level, kind: 'learn' as const, reason: 'From your notes' })),
   );
-  return writeCards(topic, slots, []);
+  return writeCards(topic, slots, [], { concepts: 'all', batchSize: LEVELS.length, onBatch });
 }
 
 /** `inPlay`: the card being taught right now (its outcome isn't recorded yet), so it isn't repeated. */
@@ -110,7 +128,6 @@ export async function buildHand(topic: Topic, progress: TopicProgress, inPlay?: 
         topic,
         missing.map((i) => slots[i]),
         learnerPlusDeck,
-        topic.concepts.filter((c) => ids.includes(c.id)),
       )
     : [];
   const stamp = newStamp();

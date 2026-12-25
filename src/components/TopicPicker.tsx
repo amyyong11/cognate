@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import type { SourceFile, StudentLevel, Topic } from '../../shared/types';
-import { ApiError, setupTopic } from '../api/client';
+import { ApiError, CancelledError, setupTopic } from '../api/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 import { makeTopicId } from '../state/store';
 import { PageIcon, UploadIcon } from './icons';
 import { ACCEPTED_FILES, FileReadError, fileSize, prepareSourceFile } from '../files/sourceFile';
 import { ConceptReview } from './ConceptReview';
+import { ReadingProgress } from './ReadingProgress';
 import bundledAlgorithms from '../content/algorithms.json';
 
 /** The built-in example: works offline and without an API key. */
@@ -46,6 +47,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   const [review, setReview] = useState<{ topic: Topic; label: string } | null>(null);
   const pipRef = useRef<PipHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     pipRef.current?.play(loadingFor ? 'think' : 'idle');
@@ -61,8 +63,9 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
     if (!sourceText && !sourceFile) return;
     setFeedback(null);
     setLoadingFor(sourceFile ? sourceFile.name : 'your notes');
+    const ctrl = (abortRef.current = new AbortController());
     try {
-      const r = await setupTopic({ topic: topic || undefined, sourceText, sourceFile, level });
+      const r = await setupTopic({ topic: topic || undefined, sourceText, sourceFile, level }, ctrl.signal);
       if (r.status === 'ok' && r.concepts) {
         const title = (topic || r.title || 'My notes').replace(/^./, (c) => c.toUpperCase());
         setReview({
@@ -84,6 +87,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
       } else if (r.status === 'too_thin') setFeedback({ kind: 'thin', reason: r.reason ?? 'Could you add a bit more?' });
       else setFeedback({ kind: 'declined', reason: r.reason ?? "Let's pick a different topic for Rosy." });
     } catch (err) {
+      if (err instanceof CancelledError) return;
       setFeedback({ kind: 'error', reason: err instanceof ApiError ? err.message : 'Something went wrong. Please try again.' });
     } finally {
       setLoadingFor(null);
@@ -129,8 +133,14 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
           onBack={() => setReview(null)}
           onStart={(t) => onCreated({ ...t, id: makeTopicId(t.title) })}
         />
+      ) : loadingFor ? (
+        <ReadingProgress
+          name={loadingFor}
+          isFile={!!attached}
+          onCancel={() => abortRef.current?.abort()}
+        />
       ) : (
-      <form className="panel picker__panel" onSubmit={onSubmit} aria-busy={!!loadingFor}>
+      <form className="panel picker__panel" onSubmit={onSubmit}>
         <h1 className="picker__title">What do you want to teach Rosy?</h1>
         <p className="picker__lead">Upload your class notes and Rosy will learn exactly what you're studying.</p>
 
@@ -250,11 +260,6 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
         </fieldset>
 
         <div aria-live="polite">
-          {loadingFor && (
-            <p className="picker__status">
-              Rosy is reading {loadingFor}…
-            </p>
-          )}
           {(feedback?.kind === 'thin' || feedback?.kind === 'declined' || feedback?.kind === 'error') && (
             <p className={'picker__feedback' + (feedback.kind === 'error' ? ' is-warn' : '')}>{feedback.reason}</p>
           )}
@@ -264,18 +269,17 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
           <button
             type="button"
             className="link-btn picker__sample"
-            disabled={!!loadingFor}
             onClick={() => setReview({ topic: sampleTopic(level), label: 'the sample Algorithms notes' })}
           >
             No notes handy? Try with sample notes
           </button>
           {onCancel && (
-            <button type="button" className="btn btn--cream" onClick={onCancel} disabled={!!loadingFor}>
+            <button type="button" className="btn btn--cream" onClick={onCancel}>
               Back
             </button>
           )}
           <button type="submit" className="btn btn--primary btn--big" disabled={!canSubmit}>
-            {loadingFor ? 'Getting ready…' : 'Make my cards'}
+            Make my cards
           </button>
         </div>
       </form>

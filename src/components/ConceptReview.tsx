@@ -5,12 +5,33 @@ import { LEVEL_META } from '../learning/config';
 import { buildDeck } from '../learning/hand';
 import { CardBack, CardFront } from './Card';
 
-/** One deck per draft topic, so a remount (or React's dev double-run) doesn't pay for it twice. */
-const decks = new WeakMap<Topic, Promise<CardData[]>>();
-function deckFor(topic: Topic) {
-  let d = decks.get(topic);
-  if (!d) decks.set(topic, (d = buildDeck(topic)));
-  return d;
+/**
+ * One deck per draft topic, so a remount (or React's dev double-run) doesn't pay for it
+ * twice. Cards arrive an idea at a time; listeners get the cards so far.
+ */
+interface DeckJob {
+  cards: CardData[];
+  total: number;
+  done: boolean;
+  listeners: Set<(cards: CardData[], done: boolean) => void>;
+}
+const decks = new WeakMap<Topic, DeckJob>();
+function deckFor(topic: Topic): DeckJob {
+  let job = decks.get(topic);
+  if (!job) {
+    const j: DeckJob = { cards: [], total: topic.concepts.length * LEVELS.length, done: false, listeners: new Set() };
+    const tell = () => j.listeners.forEach((l) => l(j.cards, j.done));
+    buildDeck(topic, (batch) => {
+      j.cards = [...j.cards, ...batch];
+      tell();
+    }).then((all) => {
+      j.cards = all;
+      j.done = true;
+      tell();
+    });
+    decks.set(topic, (job = j));
+  }
+  return job;
 }
 
 interface Draft {
@@ -37,28 +58,37 @@ export function ConceptReview({
 }) {
   const [title, setTitle] = useState(topic.title);
   const [conceptIds, setConceptIds] = useState(() => topic.concepts.map((c) => c.id));
-  const [deck, setDeck] = useState<CardData[] | null>(null);
+  const [cards, setCards] = useState<CardData[]>(() => deckFor(topic).cards);
+  const [ready, setReady] = useState(() => deckFor(topic).done);
+  const deck = ready ? cards : null;
+  const total = topic.concepts.length * LEVELS.length;
   const [editing, setEditing] = useState<{ card: CardData; draft: Draft } | null>(null);
   const [edited, setEdited] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    let live = true;
-    deckFor(topic).then((d) => live && setDeck(d));
+    const job = deckFor(topic);
+    const listen = (c: CardData[], done: boolean) => {
+      // Keep any card the student already edited while the rest were being written.
+      setCards((prev) => c.map((x) => prev.find((p) => p.id === x.id) ?? x));
+      setReady(done);
+    };
+    listen(job.cards, job.done);
+    job.listeners.add(listen);
     return () => {
-      live = false;
+      job.listeners.delete(listen);
     };
   }, [topic]);
 
   const concepts = topic.concepts.filter((c) => conceptIds.includes(c.id));
-  const cardCount = deck ? deck.filter((c) => conceptIds.includes(c.conceptId)).length : concepts.length * LEVELS.length;
+  const cardCount = concepts.length * LEVELS.length;
 
   function removeIdea(id: string) {
     setConceptIds((ids) => ids.filter((x) => x !== id));
   }
 
   function save(card: CardData, d: Draft) {
-    setDeck((cs) =>
-      cs!.map((c) =>
+    setCards((cs) =>
+      cs.map((c) =>
         c.id === card.id ? { ...c, prompt: d.prompt.trim(), pipOpening: d.pipOpening.trim(), goal: d.goal.trim() } : c,
       ),
     );
@@ -85,8 +115,26 @@ export function ConceptReview({
       </h1>
       <p className="review__lead">
         {cardCount} cards from <strong>{sourceLabel}</strong>: {concepts.length} {concepts.length === 1 ? 'idea' : 'ideas'},
-        each at four levels. {deck ? 'Tap any card to change it.' : 'This takes a few seconds.'}
+        each at four levels. {deck ? 'Tap any card to change it.' : 'This can take up to a minute.'}
       </p>
+
+      {!deck && (
+        <div className="deck-progress" aria-live="polite">
+          <div
+            className="deck-progress__bar"
+            role="progressbar"
+            aria-label="Writing your cards"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={cards.length}
+          >
+            <span style={{ width: `${Math.max(4, (cards.length / total) * 100)}%` }} />
+          </div>
+          <span>
+            {cards.length} of {total} cards written
+          </span>
+        </div>
+      )}
 
       <div className="review__name">
         <label className="picker__label" htmlFor="review-topic">
@@ -131,7 +179,7 @@ export function ConceptReview({
             </div>
             <div className="deck__row">
               {LEVELS.map((level, j) => {
-                const card = deck?.find((d) => d.conceptId === c.id && d.level === level);
+                const card = cards.find((d) => d.conceptId === c.id && d.level === level);
                 return card ? (
                   <button
                     key={level}

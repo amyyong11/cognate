@@ -1505,6 +1505,155 @@
   color: var(--text-2);
 }
 
+/* ---------- Reading the notes (loading) ---------- */
+
+.reading {
+  align-items: stretch;
+}
+
+.reading__file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.reading__file .attachment__name {
+  max-width: 420px;
+}
+
+/* An indeterminate bar: we don't know how long the AI will take. */
+.reading__bar,
+.deck-progress__bar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--cream-row);
+  border: 2px solid var(--cream-row-border);
+  overflow: hidden;
+}
+
+.reading__bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--emerald), #2fa37a, var(--emerald));
+  animation: reading-slide 1.5s ease-in-out infinite;
+}
+
+@keyframes reading-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(270%); }
+}
+
+.reading__steps {
+  list-style: none;
+  margin: 4px auto 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-weight: 700;
+}
+
+.reading__step.is-active {
+  color: var(--choc);
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 1.08rem;
+}
+
+.reading__step.is-done {
+  color: var(--emerald);
+}
+
+.reading__dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--cream-row-border);
+  background: var(--cream-2);
+}
+
+.reading__step.is-done .reading__dot {
+  border-color: var(--emerald);
+  background: var(--emerald);
+  color: #fff;
+}
+
+.reading__step.is-active .reading__dot {
+  border-color: var(--gold);
+}
+
+.reading__step.is-active .reading__dot i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: reading-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes reading-pulse {
+  from { transform: scale(0.6); opacity: 0.6; }
+  to { transform: scale(1.1); opacity: 1; }
+}
+
+.reading__time {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading__actions {
+  justify-content: center;
+}
+
+/* Card writing: real progress, filled as each batch of cards arrives. */
+.deck-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-progress__bar {
+  flex: 1;
+}
+
+.deck-progress__bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--emerald);
+  transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading__bar span {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+  .reading__step.is-active .reading__dot i {
+    animation: none;
+  }
+}
+
 /* ---------- Review the cards made from the notes ---------- */
 
 .picker__panel.review {

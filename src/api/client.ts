@@ -11,10 +11,14 @@ import type {
 } from '../../shared/types';
 
 export class ApiError extends Error {}
+/** The student cancelled the request. */
+export class CancelledError extends ApiError {}
 
-async function post<T>(url: string, body: unknown, timeoutMs = 60000): Promise<T> {
+async function post<T>(url: string, body: unknown, timeoutMs = 60000, signal?: AbortSignal): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const cancel = () => ctrl.abort();
+  signal?.addEventListener('abort', cancel);
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -27,16 +31,18 @@ async function post<T>(url: string, body: unknown, timeoutMs = 60000): Promise<T
     return data as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
+    if (signal?.aborted) throw new CancelledError('Cancelled');
     throw new ApiError(ctrl.signal.aborted ? 'That took too long. Please try again.' : "Can't reach the Cognate server. Is it running?");
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }
 
 /** Throws ApiError with a student-friendly message. */
-export const setupTopic = (req: TopicRequest) =>
+export const setupTopic = (req: TopicRequest, signal?: AbortSignal) =>
   // Reading a long attached file can take a few minutes.
-  post<TopicResponse>('/api/topic', req, req.sourceFile ? 300000 : 120000);
+  post<TopicResponse>('/api/topic', req, req.sourceFile ? 300000 : 120000, signal);
 
 /** Never throws: an empty hand means "use templates". */
 export async function writeHand(req: HandRequest): Promise<HandResponse> {
