@@ -42,7 +42,7 @@ const SUGGESTIONS = ['Algorithms', 'Photosynthesis', 'Fractions', "Newton's laws
 const LEVELS: { id: StudentLevel; label: string }[] = [
   { id: 'middle', label: 'Middle school' },
   { id: 'high', label: 'High school' },
-  { id: 'university', label: 'University intro' },
+  { id: 'university', label: 'University' },
 ];
 
 type Tab = 'type' | 'paste';

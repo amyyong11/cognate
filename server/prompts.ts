@@ -6,7 +6,7 @@ import type { Concept, EvaluateRequest, HandRequest, Level, ReplyRequest, Studen
 const AUDIENCE: Record<StudentLevel, string> = {
   middle: 'middle-school students (ages 11–14)',
   high: 'high-school students (ages 14–18)',
-  university: 'first-year university students (intro course)',
+  university: 'university students (match the depth of their material; without material, a general undergraduate level)',
 };
 
 // =====================================================================
