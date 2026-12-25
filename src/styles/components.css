@@ -1188,9 +1188,11 @@
 }
 
 .picker__egg {
+  margin-top: -44px; /* the model box has empty headroom above the egg: tuck it away */
   margin-bottom: -26px; /* the egg sits on the panel's top edge */
+  pointer-events: none;
   position: relative;
-  z-index: 1;
+  z-index: 2; /* above the card so she sits on its top edge, not behind it */
 }
 
 .picker__egg .pip {
