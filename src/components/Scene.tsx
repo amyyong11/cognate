@@ -99,8 +99,7 @@ export function EvolutionMeter({ stage }: { stage: GrowthStage }) {
 /** Rosy's speech bubble, beside her. Shows "thinking" dots while she works out a reply. */
 export function SpeechBox({ text, thinking = false }: { text: string; thinking?: boolean }) {
   return (
-    <div className="speech" role="status" aria-live="polite">
-      <span className="speech__who">Rosy says…</span>
+    <div className="speech" role="status" aria-live="polite" aria-label="Rosy says">
       {thinking ? (
         <p className="speech__text speech__text--thinking" key="thinking">
           Hmm, let me think

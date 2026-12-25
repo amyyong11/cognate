@@ -1,10 +1,14 @@
-// The 3D meadow behind Rosy, built to look like a stylised game scene:
-//   - dense shader grass (tapered blades, base-to-tip gradient, wind gusts, fake translucency)
-//   - lumpy rounded trees and pines with top-to-bottom shading, soft shadows
-//   - gradient sky with a sun disc and halo, drifting clouds, hazy far hills
-//   - glowing fireflies, ACES tone mapping and soft VSM shadows
+// The 3D meadow behind Rosy, built the way a game engine would light an outdoor scene:
+//   - a physically based sky (Rayleigh/Mie scattering) with lit, drifting noise clouds,
+//     which also lights the scene (image-based lighting) and colours the distance haze
+//   - procedural trees: branching bark-textured wood, leaf-card crowns and needle-card
+//     conifers, swaying in the wind (see trees.ts)
+//   - dense shader grass, noise-terrain hills fading into aerial perspective
+//   - ACES tone mapping and soft VSM shadows
 // Plain three.js, loaded lazily by Meadow3D.
 import * as THREE from 'three';
+import { createSkyMaterial } from './sky';
+import { barkTexture, broadleaf, bush, conifer, foliageMaterial, groundTexture, leafTexture, matte, needleTexture, rng, woodMaterial, type TreeGeometry } from './trees';
 
 export interface Meadow {
   /** Size the canvas to its box. */
@@ -18,27 +22,11 @@ export interface Meadow {
 
 // ---------- palette (matches the theme) ----------
 const C = (hex: string) => new THREE.Color(hex);
-const SKY_TOP = C('#7cc7b3');
-const SKY_HORIZON = C('#f5f0d2');
-const FOG = C('#d6ecd6');
-const GROUND = C('#2f7d57');
-const GRASS_BASE = C('#1d5f40');
-const GRASS_TIP = C('#8fd49a');
-const LEAF_DARK = ['#2f6f50', '#2a684a', '#356f4c'].map(C);
-const LEAF_LIGHT = ['#7cc48f', '#8fcf8a', '#6fbf96'].map(C);
-const TRUNK = C('#7a4e33');
+const FOG = C('#c6d6dc'); // the sky's colour near the horizon: distance fades into it
+const GROUND = C('#c4d6a8'); // multiplies the speckled ground texture
+const GRASS_BASE = C('#1c4321');
+const GRASS_TIP = C('#9cc463');
 const FLOWERS = ['#f28bb0', '#ffffff', '#ffd56b', '#f7b6cf', '#c9a7f0'].map(C);
-
-/** Small seeded random, so the meadow looks the same on every visit. */
-function rng(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Ground height: flat where Rosy stands, gentle rolls around, rising into hills far back. */
 function heightAt(x: number, z: number) {
@@ -49,9 +37,22 @@ function heightAt(x: number, z: number) {
   return (roll + hills) * centre;
 }
 
-/** Cheap smooth 3D noise from sines, for lumpy foliage. */
-const lump = (x: number, y: number, z: number) =>
-  Math.sin(x * 3.1 + y * 1.7) * Math.cos(z * 2.9 - x * 1.3) * 0.5 + Math.sin(y * 4.3 + z * 2.1) * 0.25;
+/** Smooth value noise for the far hills. */
+function vnoise(x: number, y: number) {
+  const h = (i: number, j: number) => {
+    const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * u;
+  const b = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * u;
+  return a + (b - a) * v;
+}
 
 export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}): Meadow {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -63,7 +64,7 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(FOG, 30, 170);
+  scene.fog = new THREE.FogExp2(FOG, 0.0055);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 900);
   const camBase = new THREE.Vector3(0, 2.3, 13);
@@ -75,50 +76,37 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
   const rand = rng(11);
   const uTime = { value: 0 };
 
-  // ---------- sky: gradient, sun disc + halo ----------
-  const sunDir = new THREE.Vector3(-0.32, 0.3, -1).normalize();
-  scene.add(
-    new THREE.Mesh(
-      keep(new THREE.SphereGeometry(800, 32, 16)),
-      keep(
-        new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          depthWrite: false,
-          fog: false,
-          uniforms: { top: { value: SKY_TOP }, horizon: { value: SKY_HORIZON }, sunDir: { value: sunDir } },
-          vertexShader: /* glsl */ `
-            varying vec3 vDir;
-            void main() {
-              vDir = normalize(position);
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }`,
-          fragmentShader: /* glsl */ `
-            uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir;
-            varying vec3 vDir;
-            void main() {
-              vec3 d = normalize(vDir);
-              float h = clamp(d.y, 0.0, 1.0);
-              vec3 c = mix(horizon, top, pow(smoothstep(0.0, 0.6, h), 0.8));
-              float s = max(dot(d, sunDir), 0.0);
-              c += vec3(1.0, 0.9, 0.65) * (smoothstep(0.9993, 0.9997, s) * 6.0 + pow(s, 40.0) * 0.6 + pow(s, 5.0) * 0.18);
-              gl_FragColor = vec4(c, 1.0);
-            }`,
-        }),
-      ),
-    ),
-  );
+  // ---------- sky (and the light it gives the scene) ----------
+  // Sun high on the left and a little behind the trees, so they're side-lit and cast
+  // shadows across the meadow toward the viewer.
+  const sunDir = new THREE.Vector3(-0.55, 0.5, -0.67).normalize();
+  const skyMat = keep(createSkyMaterial({ sunDir, exposure: 0.3, coverage: 0.5 }));
+  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(800, 48, 24)), skyMat);
+  sky.frustumCulled = false;
+  scene.add(sky);
+  {
+    // Image-based lighting: the sky (without clouds' motion) becomes the ambient light,
+    // so shaded sides pick up its blue and lit sides its warmth, as in a game engine.
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(keep(new THREE.SphereGeometry(50, 32, 16)), keep(createSkyMaterial({ sunDir, exposure: 0.3, coverage: 0.5, sunDisc: false }))));
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = keep(pmrem.fromScene(envScene, 0.02).texture);
+    scene.environmentIntensity = 0.6;
+    pmrem.dispose();
+  }
 
-  // ---------- light ----------
-  scene.add(new THREE.HemisphereLight('#e9f7ef', '#356b47', 1.35));
-  const sun = new THREE.DirectionalLight('#fff0cf', 2.6);
-  sun.position.set(-16, 26, 12);
+  scene.add(new THREE.HemisphereLight('#dfeefa', '#3d5c38', 0.35));
+  const sun = new THREE.DirectionalLight('#fff1d6', 3.1);
+  sun.position.copy(sunDir).multiplyScalar(40);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 100 });
-  sun.shadow.radius = 7;
+  Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 110 });
+  sun.shadow.radius = 5;
   sun.shadow.blurSamples = 16;
-  sun.shadow.bias = -0.0004;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
   scene.add(sun);
+  scene.add(sun.target);
 
   // ---------- ground ----------
   const groundGeo = keep(new THREE.PlaneGeometry(320, 320, 200, 200));
@@ -137,104 +125,96 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
   }
   groundGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
   groundGeo.computeVertexNormals();
-  const ground = new THREE.Mesh(groundGeo, keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })));
+  const groundTex = keep(groundTexture());
+  groundTex.repeat.set(90, 90);
+  const ground = new THREE.Mesh(groundGeo, keep(matte(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: groundTex }))));
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // ---------- far hills: layered ridges the fog turns blue-green ----------
-  const ridgeMat = keep(new THREE.MeshStandardMaterial({ color: '#5f9f86', roughness: 1 }));
-  const ridgeGeo = keep(new THREE.SphereGeometry(1, 32, 16));
-  for (let i = 0; i < 9; i++) {
-    const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
-    ridge.position.set(-160 + i * 40 + rand() * 20, -6, -150 - rand() * 50);
-    ridge.scale.set(40 + rand() * 30, 18 + rand() * 16, 24);
-    scene.add(ridge);
-  }
-
-  // ---------- trees ----------
-  // Foliage: lumpy spheres, dark underneath and light on top (baked in vertex colours).
-  const foliage = [0, 1, 2].map((k) => {
-    const g = keep(new THREE.IcosahedronGeometry(1, 4));
+  // ---------- far hills: noise terrain that the haze turns blue ----------
+  {
+    const g = keep(new THREE.PlaneGeometry(700, 240, 220, 70));
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, 0, -200);
     const p = g.attributes.position as THREE.BufferAttribute;
     const col = new Float32Array(p.count * 3);
-    const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      v.multiplyScalar(1 + 0.12 * lump(v.x + k, v.y, v.z));
-      p.setXYZ(i, v.x, v.y, v.z);
-      const t = THREE.MathUtils.smoothstep(v.y, -0.9, 0.9);
-      tmp.copy(LEAF_DARK[k]).lerp(LEAF_LIGHT[k], t);
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      let h = 0;
+      for (let o = 0, f = 0.012, a = 1; o < 5; o++, f *= 2.1, a *= 0.48) h += vnoise(x * f + 31, z * f + 7) * a;
+      const back = THREE.MathUtils.smoothstep(-z, 70, 200); // rise toward the back
+      const y = -4 + h * 26 * back + back * 8;
+      p.setY(i, y);
+      // forest-covered slopes: darker in the hollows, a touch lighter on the crests
+      tmp.set('#2f5a3c').offsetHSL(0, -0.05, (h - 0.9) * 0.08);
       tmp.toArray(col, i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
-    return g;
-  });
-  const leafMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
-  const trunkGeo = keep(new THREE.CylinderGeometry(0.13, 0.24, 1.8, 10));
-  const trunkMat = keep(new THREE.MeshStandardMaterial({ color: TRUNK, roughness: 0.95 }));
-  const pineGeo = keep(new THREE.ConeGeometry(1, 1.6, 9));
-  const pineMat = keep(new THREE.MeshStandardMaterial({ color: '#2f7354', roughness: 0.8 }));
+    scene.add(new THREE.Mesh(g, keep(matte(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))));
+  }
 
-  const placeTree = (x: number, z: number, s: number, pine = false) => {
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.y = 0.9;
-    trunk.castShadow = true;
-    tree.add(trunk);
-    if (pine) {
-      for (let i = 0; i < 4; i++) {
-        const tier = new THREE.Mesh(pineGeo, pineMat);
-        tier.position.y = 1.8 + i * 0.75;
-        tier.scale.setScalar(1.35 - i * 0.27);
-        tier.castShadow = true;
-        tree.add(tier);
-      }
-    } else {
-      const geo = foliage[Math.floor(rand() * foliage.length)];
-      for (const [bx, by, bz, r] of [
-        [0, 2.5, 0, 1.25],
-        [-0.75, 2.0, 0.25, 0.85],
-        [0.8, 2.05, -0.1, 0.9],
-        [0.1, 3.25, 0.05, 0.8],
-        [0.05, 2.2, 0.75, 0.75],
-      ]) {
-        const blob = new THREE.Mesh(geo, leafMat);
-        blob.position.set(bx, by, bz);
-        blob.scale.setScalar(r * (0.9 + rand() * 0.2));
-        blob.rotation.set(rand() * 3, rand() * 3, 0);
-        blob.castShadow = true;
-        tree.add(blob);
-      }
-    }
-    tree.position.set(x, heightAt(x, z) - 0.05, z);
-    tree.scale.setScalar(s);
-    tree.rotation.y = rand() * Math.PI * 2;
-    scene.add(tree);
-  };
+  // ---------- trees ----------
+  const foliageU = { uTime, uSunView: { value: new THREE.Vector3() } };
+  const leafMat = keep(foliageMaterial(keep(leafTexture()), foliageU, 1, 0.32));
+  const needleMat = keep(foliageMaterial(keep(needleTexture()), foliageU, 0.6, 0.22));
+  const bushMat = keep(foliageMaterial(keep(leafTexture(17)), foliageU, 0.4));
+  const barkMat = keep(woodMaterial(keep(barkTexture()), foliageU));
+  const kinds: { geo: TreeGeometry; leaf: THREE.Material; at: THREE.Matrix4[] }[] = [
+    { geo: broadleaf(101), leaf: leafMat, at: [] },
+    { geo: broadleaf(202), leaf: leafMat, at: [] },
+    { geo: broadleaf(303), leaf: leafMat, at: [] },
+    { geo: conifer(404), leaf: needleMat, at: [] },
+    { geo: conifer(505), leaf: needleMat, at: [] },
+  ];
+  const bushes = { geo: bush(606), leaf: bushMat, at: [] as THREE.Matrix4[] };
+  const place = (list: THREE.Matrix4[], x: number, z: number, s: number, sink = 0.05) =>
+    list.push(
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(x, heightAt(x, z) - sink, z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2),
+        new THREE.Vector3(s, s * (0.9 + rand() * 0.2), s),
+      ),
+    );
+  const placeTree = (x: number, z: number, s: number, pine = false) =>
+    place(kinds[pine ? 3 + Math.floor(rand() * 2) : Math.floor(rand() * 3)].at, x, z, pine ? s * 0.85 : s * 0.8);
   // Framing trees at the sides, a wood behind, an open lane down the middle.
   for (const [x, z, s, pine] of [
     [-10, -2, 1.3, 0], [-13.5, -7, 1.6, 1], [9.5, -3, 1.25, 0], [13.5, -8, 1.7, 0], [-7.5, -12, 1.1, 0], [8, -14, 1.3, 1],
   ] as const)
     placeTree(x, z, s, !!pine);
-  for (let i = 0; i < 34; i++) {
-    const z = -18 - rand() * 50;
+  for (let i = 0; i < 60; i++) {
+    const z = -18 - rand() * 60;
     const x = (rand() - 0.5) * (44 + -z * 1.4);
     if (Math.abs(x) < 5 + (-z - 18) * 0.2 && z > -38) continue;
-    placeTree(x, z, 1 + rand() * 1.0, rand() < 0.3);
+    placeTree(x, z, 1 + rand() * 1.0, rand() < 0.4);
   }
-
   // Bushes along the edges of the clearing
-  const bushMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
   for (let i = 0; i < 26; i++) {
     const side = rand() < 0.5 ? -1 : 1;
     const x = side * (6 + rand() * 14);
     const z = -2 - rand() * 18;
-    const bush = new THREE.Mesh(foliage[i % 3], bushMat);
-    bush.position.set(x, heightAt(x, z) + 0.25, z);
-    bush.scale.set(0.9 + rand() * 0.6, 0.6 + rand() * 0.3, 0.9 + rand() * 0.5);
-    bush.castShadow = true;
-    scene.add(bush);
+    place(bushes.at, x, z, 0.9 + rand() * 0.7, 0.15);
+  }
+  const instanced: THREE.InstancedMesh[] = [];
+  for (const k of [...kinds, bushes]) {
+    if (!k.at.length) continue;
+    const parts: [THREE.BufferGeometry | null, THREE.Material][] = [
+      [k.geo.wood, barkMat],
+      [k.geo.leaves, k.leaf],
+    ];
+    for (const [geo, mat] of parts) {
+      if (!geo) continue;
+      keep(geo);
+      const mesh = new THREE.InstancedMesh(geo, mat, k.at.length);
+      k.at.forEach((mx, i) => mesh.setMatrixAt(i, mx));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      instanced.push(mesh);
+      scene.add(mesh);
+    }
   }
 
   // ---------- grass: instanced shader blades ----------
@@ -336,25 +316,6 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
   }
   scene.add(flowers);
 
-  // ---------- clouds ----------
-  const cloudMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f3f6ee', emissiveIntensity: 0.65, roughness: 1 }));
-  const clouds: THREE.Group[] = [];
-  for (let i = 0; i < 8; i++) {
-    const cloud = new THREE.Group();
-    const puffs = 5 + Math.floor(rand() * 4);
-    for (let j = 0; j < puffs; j++) {
-      const puff = new THREE.Mesh(foliage[j % 3], cloudMat);
-      const along = (j - puffs / 2) * 1.5;
-      puff.position.set(along + rand(), (1 - Math.abs(along) / puffs) * 1.2 + rand() * 0.4, rand() * 1.4);
-      puff.scale.set(1.5 + rand(), 1.1 + rand() * 0.6, 1.3);
-      cloud.add(puff);
-    }
-    cloud.position.set(-140 + i * 38 + rand() * 12, 26 + rand() * 16, -120 - rand() * 50);
-    cloud.scale.setScalar(2.2 + rand() * 1.6);
-    clouds.push(cloud);
-    scene.add(cloud);
-  }
-
   // ---------- fireflies / pollen (bright, so they bloom) ----------
   const FLIES = 110;
   const flyBase = new Float32Array(FLIES * 3);
@@ -394,10 +355,8 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
       camBase.z,
     );
     camera.lookAt(target);
-    for (const [i, c] of clouds.entries()) {
-      c.position.x += 0.01 * (1 + (i % 3) * 0.3);
-      if (c.position.x > 170) c.position.x = -170;
-    }
+    skyMat.uniforms.uTime.value = t;
+    foliageU.uSunView.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
     const fp = flyGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < FLIES; i++) {
       fp.setXYZ(
@@ -440,6 +399,7 @@ export function createMeadow(canvas: HTMLCanvasElement, { still = false } = {}):
       cancelAnimationFrame(raf);
       disposables.forEach((d) => d.dispose());
       flowers.dispose();
+      instanced.forEach((m) => m.dispose());
       renderer.dispose();
     },
   };

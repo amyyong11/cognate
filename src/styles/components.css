@@ -678,14 +678,6 @@
   border-radius: 0 0 0 6px;
 }
 
-.speech__who {
-  display: block;
-  font-family: var(--font-head);
-  font-size: 0.78rem;
-  color: var(--emerald);
-  margin-bottom: 2px;
-}
-
 .speech__text {
   font-size: 0.98rem;
   line-height: 1.38;
