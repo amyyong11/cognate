@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, TopicProgress } from '../shared/types';
 import { Header } from './components/Header';
 import { Sidebar, type ConceptRowData } from './components/Sidebar';
-import { Scene, SpeechBox } from './components/Scene';
+import { SpeechBox, World } from './components/Scene';
 import { CardGrid } from './components/CardGrid';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
@@ -287,28 +287,22 @@ export default function App() {
   return (
     <div className="app">
       {header}
-      <div className="layout">
-        <Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />
-        <main className="main">
-          <Scene
-            stage={shownStage}
-            goal={goal}
-            banner={banner}
-            chat={phase === 'chat'}
-            pip={<Pip ref={pipRef} stage={shownStage} />}
-            side={
-              preview ? (
-                <SpeechBox text={STAGE_BLURBS[preview.stage]} />
-              ) : phase === 'chat' && chat.card ? (
-                <ChatPanel card={chat.card} messages={chat.messages} thinking={chat.thinking} covered={chat.covered} />
-              ) : (
-                <SpeechBox
-                  text={hand ? "Pick a card! Whatever you draw, that's what you'll teach me." : 'Shuffle, shuffle… get ready to pick!'}
-                />
-              )
-            }
-          />
-          {preview ? (
+      <World
+        stage={shownStage}
+        goal={goal}
+        banner={banner}
+        chat={!preview && phase === 'chat'}
+        pip={<Pip ref={pipRef} stage={shownStage} />}
+        stats={<Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />}
+        speech={
+          preview ? (
+            <SpeechBox text={STAGE_BLURBS[preview.stage]} />
+          ) : phase === 'chat' ? null : (
+            <SpeechBox text={hand ? "Pick a card! Whatever you draw, that's what you'll teach me." : 'Shuffle, shuffle… get ready to pick!'} />
+          )
+        }
+        dock={
+          preview ? (
             <GrowthPreview
               stage={preview.stage}
               playing={preview.playing}
@@ -318,13 +312,16 @@ export default function App() {
               onPause={previewPause}
               onExit={previewExit}
             />
-          ) : phase === 'pick' ? (
-            <CardGrid cards={hand} heading={hand ? 'Pick a card' : 'Shuffling…'} locked={!hand} onPick={pickCard} />
+          ) : phase === 'chat' && chat.card ? (
+            <section className="panel chat-window" aria-label="Teaching chat">
+              <ChatPanel card={chat.card} messages={chat.messages} thinking={chat.thinking} covered={chat.covered} />
+              <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
+            </section>
           ) : (
-            <ChatInput disabled={chat.thinking} ended={chat.ended} onSend={chat.send} onDraw={drawNewCards} />
-          )}
-        </main>
-      </div>
+            <CardGrid cards={hand} heading={hand ? 'Pick a card' : 'Shuffling…'} locked={!hand} onPick={pickCard} />
+          )
+        }
+      />
 
       <DebugPanel>
         <DebugSection title={`Growth stage (now ${progress.stage}: ${STAGE_NAMES[progress.stage - 1]})`}>

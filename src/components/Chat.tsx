@@ -4,7 +4,7 @@ import { LEVEL_META } from '../learning/config';
 import type { ChatEnd } from '../state/useChat';
 import { CheckIcon, ClockIcon, SendIcon } from './icons';
 
-/** Sits in the scene to the right of Rosy, replacing the speech box. */
+/** The conversation log: left side of the chat window docked at the bottom. */
 export function ChatPanel({
   card,
   messages,
@@ -82,7 +82,7 @@ const END_TEXT: Record<Exclude<ChatEnd, null>, string> = {
   wrapped: "Rosy learned a lot, and it's still curious. Those ideas will come back in a later hand.",
 };
 
-/** Bottom panel during the chat phase. */
+/** Right side of the chat window: where the student teaches. */
 export function ChatInput({
   disabled,
   ended,
@@ -114,7 +114,7 @@ export function ChatInput({
   };
 
   return (
-    <section className="panel bottom-panel teach" aria-label="Teach Rosy">
+    <section className="teach" aria-label="Teach Rosy">
       {ended ? (
         <div className="teach__ended">
           <p>{END_TEXT[ended]}</p>

@@ -5,28 +5,78 @@
   min-height: 100%;
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 22px;
-  padding: 22px;
-  align-items: start;
+/* ================= World =================
+   The whole screen under the header is Rosy's meadow. Windows float on top: stats on
+   the left, the evolution meter top-right, and the dock (cards / chat / preview) at the
+   bottom. Rosy stands in the space between, above the dock. */
+.world {
+  position: relative;
+  min-height: 700px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 62%);
 }
 
-.main {
+.world__stats {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  bottom: 22px;
+  z-index: 5;
+  width: 290px;
+  pointer-events: none; /* only the window itself takes clicks */
+}
+.world__stats > .sidebar {
+  max-height: 100%;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.world__center {
+  position: absolute;
+  left: 334px;
+  right: 22px;
+  top: 22px;
+  bottom: 22px;
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  min-width: 0;
+  align-items: center;
+  gap: 18px;
 }
 
-@media (max-width: 860px) {
-  .layout {
-    grid-template-columns: 1fr;
+.world__hero {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.world__dock {
+  flex: none;
+  width: min(1000px, 100%);
+}
+
+/* Floating windows: a deeper drop shadow so they sit above the meadow. */
+.world .panel {
+  box-shadow: var(--rim), var(--chunk) var(--cream-shadow), 0 18px 40px rgb(8 48 32 / 0.32);
+}
+
+@media (max-width: 900px) {
+  .world {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px;
   }
-  .sidebar {
-    order: 2;
+  .world__stats,
+  .world__center {
+    position: relative;
+    inset: auto;
+    width: auto;
   }
+  .world__stats { order: 2; }
 }
 
 /* ================= Header ================= */
@@ -241,21 +291,7 @@
   border-radius: 4px;
 }
 
-/* ================= Scene ================= */
-/* Rosy is the hero: centred on a mound, speech box to her right. While chatting she
-   moves to the left column and the chat takes the rest. */
-.scene {
-  position: relative;
-  height: 430px;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr); /* fixed height: the chat log scrolls instead of growing */
-  align-items: center;
-  padding: 14px 24px;
-  gap: 12px;
-}
-
+/* ================= Meadow pieces ================= */
 /* ---- Backdrop: sky, sun, far hills, trees, grass, drifting specks ---- */
 .backdrop {
   position: absolute;
@@ -265,10 +301,10 @@
 
 .backdrop__sun {
   position: absolute;
-  left: 9%;
-  top: -110px;
-  width: 360px;
-  height: 360px;
+  left: 38%;
+  top: -150px;
+  width: 460px;
+  height: 460px;
   border-radius: 50%;
   background: radial-gradient(circle, rgb(255 246 206 / 0.95) 0%, rgb(255 233 168 / 0.6) 20%, rgb(255 224 150 / 0.2) 44%, rgb(255 224 150 / 0) 68%);
 }
@@ -278,7 +314,7 @@
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 62%;
+  height: 66%;
 }
 
 .backdrop__grass {
@@ -286,17 +322,17 @@
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 24%;
+  height: 40%;
 }
 
 .backdrop__tree {
   position: absolute;
   height: auto;
 }
-.backdrop__tree--l1 { left: -26px; bottom: 15%; width: 128px; }
-.backdrop__tree--l2 { left: 70px; bottom: 12%; width: 86px; }
-.backdrop__tree--r1 { right: -30px; bottom: 15%; width: 140px; }
-.backdrop__tree--r2 { right: 84px; bottom: 12%; width: 80px; }
+.backdrop__tree--l1 { left: 330px; bottom: 36%; width: 150px; }
+.backdrop__tree--l2 { left: 450px; bottom: 33%; width: 100px; }
+.backdrop__tree--r1 { right: -24px; bottom: 36%; width: 170px; }
+.backdrop__tree--r2 { right: 120px; bottom: 33%; width: 104px; }
 
 .specks i {
   position: absolute;
@@ -316,29 +352,25 @@
 }
 
 /* ---- Rosy on her mound ---- */
-.scene__pip {
+.hero {
   position: relative;
-  z-index: 1;
-  grid-column: 2;
-  align-self: end;
-  justify-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.scene__pip .pip {
+.hero .pip {
   width: 350px;
   height: 350px;
 }
 
-.scene__halo {
+.hero__halo {
   position: absolute;
   left: 50%;
   top: 44%;
   z-index: -1;
-  width: 400px;
-  height: 400px;
+  width: 420px;
+  height: 420px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle, rgb(255 252 228 / 0.9) 0%, rgb(255 242 196 / 0.5) 34%, rgb(255 242 196 / 0) 66%);
@@ -349,7 +381,7 @@
   50% { transform: translate(-50%, -50%) scale(1.06); opacity: 0.85; }
 }
 
-.scene__mound {
+.hero__mound {
   position: absolute;
   left: 50%;
   bottom: 6px;
@@ -359,7 +391,7 @@
   transform: translateX(-50%);
 }
 
-.scene__nametag {
+.hero__nametag {
   position: relative;
   margin-top: -22px;
   padding: 2px 14px;
@@ -371,24 +403,21 @@
   box-shadow: var(--rim), 0 3px 0 var(--emerald-shadow);
 }
 
-.scene__side {
-  position: relative;
-  z-index: 1;
-  grid-column: 3;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 0;
-  padding-top: 76px; /* clear the evolution meter */
+/* Speech bubble beside Rosy, tail pointing at her */
+.hero__speech {
+  position: absolute;
+  left: calc(100% - 10px);
+  top: 24%;
+  /* whatever fits between Rosy and the right edge of the screen, up to 360px */
+  width: clamp(220px, calc((100vw - 356px) / 2 - 190px), 360px);
 }
 
 /* ---- Evolution meter ---- */
 .evo-meter {
   position: absolute;
-  top: 14px;
-  right: 16px;
-  z-index: 2;
+  top: 22px;
+  right: 22px;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -731,7 +760,7 @@
 .evolve-banner {
   position: absolute;
   left: 50%; /* centred over Rosy */
-  top: 16px;
+  top: -6px;
   z-index: 4;
   transform: translateX(-50%);
   padding: 4px 14px;
@@ -807,14 +836,23 @@
   }
 }
 
-/* ================= Chat phase ================= */
-.scene--chat {
-  height: 470px;
-  grid-template-columns: 350px minmax(0, 1fr);
+/* ================= Chat window (docked at the bottom) ================= */
+/* Conversation on the left, the teaching box on the right, in one window. */
+.chat-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+  height: 340px;
+  padding: 18px;
 }
-.scene--chat .scene__pip { grid-column: 1; }
-.scene--chat .scene__side { grid-column: 2; padding-top: 86px; }
-.scene--chat .evolve-banner { left: calc(24px + 175px); }
+
+.chat-window .teach {
+  min-height: 0;
+}
+.chat-window .teach__input {
+  flex: 1;
+  min-height: 0;
+}
 
 .chat {
   width: 100%;
@@ -1316,7 +1354,7 @@
 .btn,
 .round-btn,
 .topic-menu__list,
-.scene__nametag,
+.hero__nametag,
 .speech,
 .card-face--back,
 .card-face--front,
@@ -1329,14 +1367,13 @@
 }
 
 .panel { background: var(--paper) padding-box, linear-gradient(var(--cream), var(--cream)) padding-box, var(--gold-grad) border-box; }
-.scene.panel { background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 72%) padding-box, var(--gold-grad) border-box; }
 .btn--primary { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
 .btn--cream,
 .round-btn,
 .topic-menu__list,
 .speech,
 .chat { background: linear-gradient(var(--cream-2), var(--cream-2)) padding-box, var(--gold-grad) border-box; }
-.scene__nametag,
+.hero__nametag,
 .evolve-banner,
 .level-opt.is-active { background: linear-gradient(var(--emerald), var(--emerald)) padding-box, var(--gold-grad) border-box; }
 .bubble--student { background: linear-gradient(var(--choc), var(--choc)) padding-box, var(--gold-grad) border-box; }
@@ -1371,10 +1408,9 @@
 .chat__card { border-image: var(--gold-grad-h) 1; }
 .speech::before { border-color: #c99a2e; } /* the little tail: a mid-tone of the gradient */
 
-/* The scene and chat have contents right up to the edge, which would cover an
-   inset shadow, so their inner rim is drawn on top. */
+/* The chat has contents right up to the edge, which would cover an inset shadow,
+   so its inner rim is drawn on top. */
 .chat { position: relative; }
-.scene::after,
 .chat::after {
   content: '';
   position: absolute;
@@ -1636,7 +1672,7 @@
     animation: none;
     opacity: 0.6;
   }
-  .scene__halo,
+  .hero__halo,
   .evo-meter__stage.is-current {
     animation: none;
   }

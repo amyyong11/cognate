@@ -65,7 +65,7 @@ export function Backdrop() {
 /** The grassy mound Rosy stands on. */
 function Mound() {
   return (
-    <svg className="scene__mound" viewBox="0 0 320 80" aria-hidden="true">
+    <svg className="hero__mound" viewBox="0 0 320 80" aria-hidden="true">
       <ellipse cx="160" cy="50" rx="156" ry="30" fill="var(--hill-2)" />
       <ellipse cx="160" cy="44" rx="150" ry="26" fill="var(--hill-1)" />
       <ellipse cx="150" cy="36" rx="110" ry="12" fill="#5cc193" opacity="0.6" />
@@ -124,40 +124,51 @@ export function SpeechBox({ text }: { text: string }) {
 }
 
 /**
- * Rosy's meadow. Rosy stands on a mound in the middle with the speech box to her right;
- * while chatting she moves left to make room for the chat.
+ * The whole screen is Rosy's meadow. Rosy stands on her mound in the middle with her
+ * speech bubble beside her; the stats window floats on the left, the evolution meter
+ * top-right, and the dock (cards, chat or growth preview) is a window along the bottom.
  */
-export function Scene({
+export function World({
   stage,
   goal,
   pip,
-  side,
+  speech,
   banner,
+  stats,
+  dock,
   chat = false,
 }: {
   stage: GrowthStage;
   goal: { next: string; needs: string } | null;
   pip: ReactNode;
-  side: ReactNode;
+  speech?: ReactNode;
   banner?: string | null;
+  stats: ReactNode;
+  dock: ReactNode;
   chat?: boolean;
 }) {
   return (
-    <section className={'scene panel' + (chat ? ' scene--chat' : '')} aria-label="Rosy's meadow">
+    <div className={'world' + (chat ? ' world--chat' : '')}>
       <Backdrop />
       <EvolutionMeter stage={stage} goal={goal} />
-      {banner && (
-        <div className="evolve-banner" role="status">
-          {banner}
+      <div className="world__stats">{stats}</div>
+      <section className="world__center" aria-label="Rosy's meadow">
+        <div className="world__hero">
+          <div className="hero">
+            {banner && (
+              <div className="evolve-banner" role="status">
+                {banner}
+              </div>
+            )}
+            <span className="hero__halo" aria-hidden="true" />
+            <Mound />
+            {pip}
+            <span className="hero__nametag">Rosy</span>
+            {speech && <div className="hero__speech">{speech}</div>}
+          </div>
         </div>
-      )}
-      <div className="scene__pip">
-        <span className="scene__halo" aria-hidden="true" />
-        <Mound />
-        {pip}
-        <span className="scene__nametag">Rosy</span>
-      </div>
-      <div className="scene__side">{side}</div>
-    </section>
+        <div className="world__dock">{dock}</div>
+      </section>
+    </div>
   );
 }
