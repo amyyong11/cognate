@@ -4,6 +4,7 @@ import { ApiError, setupTopic } from '../api/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 import { makeTopicId } from '../state/store';
 import { PageIcon } from './icons';
+import { ACCEPTED_FILES, extractText, FileReadError } from '../files/extractText';
 import bundledAlgorithms from '../content/algorithms.json';
 
 /**
@@ -58,6 +59,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   const [loadingFor, setLoadingFor] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dragging, setDragging] = useState(false);
+  const [reading, setReading] = useState<string | null>(null); // file name while its text is extracted
   const pipRef = useRef<PipHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -103,15 +105,19 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   };
 
   async function loadFile(file: File | undefined) {
-    if (!file) return;
-    if (!/\.(txt|md|markdown)$/i.test(file.name) && !file.type.startsWith('text/')) {
-      setFeedback({ kind: 'error', reason: 'Rosy can read .txt and .md files for now. You can also paste the text in.' });
-      return;
-    }
-    const text = await file.text();
-    setNotes(text);
-    if (!notesTitle) setNotesTitle(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
+    if (!file || reading) return;
     setFeedback(null);
+    setReading(file.name);
+    try {
+      const text = await extractText(file);
+      setNotes(text);
+      if (!notesTitle) setNotesTitle(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
+    } catch (err) {
+      const reason = err instanceof FileReadError ? err.message : "Rosy couldn't read that file. You can paste the text in instead.";
+      setFeedback({ kind: 'error', reason });
+    } finally {
+      setReading(null);
+    }
   }
 
   const onDrop = (e: DragEvent) => {
@@ -194,10 +200,10 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
                 onChange={(e) => setNotes(e.target.value)}
               />
               <div className="dropzone__bar">
-                <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}>
-                  <PageIcon /> Choose a .txt or .md file
+                <button type="button" className="link-btn" disabled={!!reading} onClick={() => fileRef.current?.click()}>
+                  <PageIcon /> {reading ? `Reading ${reading}…` : 'Choose a file'}
                 </button>
-                <span>or drop one here</span>
+                <span>{reading ? '' : 'PDF, Word, .txt or .md, or drop one here'}</span>
                 <span className={'counter' + (tooLong ? ' is-over' : '')} aria-live="polite">
                   {notes.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
                 </span>
@@ -205,7 +211,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
               <input
                 ref={fileRef}
                 type="file"
-                accept=".txt,.md,.markdown,text/plain,text/markdown"
+                accept={ACCEPTED_FILES}
                 hidden
                 onChange={(e) => {
                   loadFile(e.target.files?.[0]);
