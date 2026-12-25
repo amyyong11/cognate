@@ -22,6 +22,7 @@ export const TOPIC_SCHEMA = obj({
       prerequisites: strArr,
       misconceptions: strArr,
       sourceExcerpts: strArr,
+      sourcePassages: strArr,
       sourceNote: str,
     }),
   },

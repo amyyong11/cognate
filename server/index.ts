@@ -65,7 +65,7 @@ app.post('/api/topic', async (req, res) => {
   if (MOCK) {
     return res.status(503).json({
       error: body.sourceFile || body.sourceText
-        ? 'Reading notes and files needs the AI. Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0), or type a topic instead.'
+        ? 'Reading notes and files needs the AI. Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0), or try the sample notes.'
         : 'Mock mode only knows "Algorithms". Add ANTHROPIC_API_KEY to .env (and set MOCK_LLM=0) to teach Rosy anything.',
     });
   }

@@ -194,6 +194,7 @@ export function parseTopicResponse(text: string): TopicResponse | null {
       prerequisites: strList(c.prerequisites, 6, 80).map(kebab),
       misconceptions: strList(c.misconceptions, 3, 200),
       sourceExcerpts: strList(c.sourceExcerpts, 3, 240),
+      sourcePassages: strList(c.sourcePassages, 3, 1500),
       ...(note ? { sourceNote: note } : {}),
     });
   }

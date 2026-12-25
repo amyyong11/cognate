@@ -1214,31 +1214,6 @@
   color: var(--choc);
 }
 
-.tabs {
-  display: flex;
-  gap: 6px;
-  padding: 5px;
-  background: var(--cream-row);
-  border: 2px solid var(--cream-row-border);
-  border-radius: 999px;
-}
-
-.tab {
-  flex: 1;
-  padding: 9px 12px;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  font-size: 1.02rem;
-  color: var(--text-2);
-}
-
-.tab.is-active {
-  background: var(--emerald);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--emerald-shadow);
-}
-
 .picker__body {
   display: flex;
   flex-direction: column;
@@ -1282,34 +1257,6 @@
   box-shadow: none;
 }
 
-.dropzone {
-  border: 3px solid var(--cream-row-border);
-  border-radius: var(--r-md);
-  background: var(--cream-2);
-  overflow: hidden;
-}
-
-.dropzone:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-hi);
-}
-
-.dropzone.is-dragging {
-  border-style: dashed;
-  border-color: var(--emerald);
-  background: var(--pip-bubble);
-}
-
-.dropzone__bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-top: 2px dashed var(--cream-row-border);
-  font-size: 0.85rem;
-  color: var(--text-2);
-}
-
 .link-btn {
   display: inline-flex;
   align-items: center;
@@ -1329,30 +1276,6 @@
 
 .counter.is-over {
   color: var(--lvl-apply);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  padding: 6px 14px;
-  border: 2px solid var(--cream-row-border);
-  border-radius: 999px;
-  background: var(--cream-row);
-  font-size: 0.92rem;
-  color: var(--text);
-}
-
-.chip:hover {
-  border-color: var(--gold);
-}
-
-.chip--gold {
-  border-color: var(--gold);
-  background: var(--gold-hi);
 }
 
 .picker__label {
@@ -1439,36 +1362,147 @@
   gap: 12px;
 }
 
-/* ---------- Attached file (sent to the AI as a document) ---------- */
+.picker__lead {
+  text-align: center;
+  color: var(--text-2);
+  margin-top: -8px;
+}
 
-.attachment {
-  display: inline-flex;
+.picker__sample {
+  margin-right: auto;
+}
+
+/* ---------- Upload a file / paste text ---------- */
+
+.upload {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 4px 6px 4px 10px;
-  border: 2px solid var(--gold);
-  border-radius: 999px;
+  gap: 6px;
+  padding: 22px 18px 20px;
+  border: 3px dashed var(--gold);
+  border-radius: var(--r-lg);
+  background: var(--cream-2);
+  text-align: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.upload.is-dragging {
+  border-color: var(--emerald);
+  background: var(--pip-bubble);
+}
+
+.upload.has-file {
+  border-style: solid;
+  padding: 14px 16px;
+}
+
+.upload__icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
   background: var(--gold-hi);
   color: var(--choc);
-  font-weight: 800;
+}
+
+.upload__title {
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  color: var(--choc);
+}
+
+.upload__hint {
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.upload__btn {
+  margin-top: 6px;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.attachment__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--emerald);
+  color: #fff;
+}
+
+.attachment__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
 }
 
 .attachment__name {
+  font-family: var(--font-head);
+  color: var(--choc);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 260px;
 }
 
 .attachment__size {
+  font-size: 0.85rem;
   color: var(--text-2);
-  font-weight: 700;
 }
 
 .attachment__remove {
-  padding: 2px 6px;
   color: var(--lvl-apply);
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font: 800 0.85rem var(--font-body);
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--cream-row-border);
+}
+
+.paste {
+  position: relative;
+}
+
+.paste .field--notes {
+  min-height: 110px;
+  border: 3px solid var(--cream-row-border);
+  border-radius: var(--r-md);
+  padding-bottom: 28px;
+}
+
+.paste .field--notes:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-hi);
+}
+
+.paste__counter {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  font-size: 0.8rem;
+  color: var(--text-2);
 }
 
 /* ---------- Review the cards made from the notes ---------- */

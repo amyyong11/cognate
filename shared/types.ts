@@ -19,6 +19,11 @@ export interface Concept {
   prerequisites: string[]; // other concept ids
   misconceptions: string[]; // common ones, used for scoring + Fix cards
   sourceExcerpts?: string[]; // short quotes from pasted material
+  /**
+   * The passages of the student's notes behind this idea, kept from upload so card
+   * writing and grading work from what the class actually teaches (no file is stored).
+   */
+  sourcePassages?: string[];
   sourceNote?: string; // where the material disagrees with established knowledge
 }
 

@@ -70,6 +70,15 @@ export function PageIcon({ size = 14, ...rest }: P) {
   );
 }
 
+export function UploadIcon({ size = 18, ...rest }: P) {
+  return (
+    <svg viewBox="0 0 24 24" {...base(size, rest)}>
+      <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 14.5v3a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function PlusIcon({ size = 14, ...rest }: P) {
   return (
     <svg viewBox="0 0 16 16" {...base(size, rest)}>
