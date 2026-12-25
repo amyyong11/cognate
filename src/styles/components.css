@@ -454,11 +454,11 @@
   position: absolute;
   left: calc(100% - 10px);
   top: 26%;
-  /* whatever fits between Rosy and the right edge of the screen, up to 360px */
-  width: clamp(220px, calc((100vw - 304px) / 2 - 190px + var(--hero-shift)), 360px);
+  /* whatever fits between Rosy and the right edge of the screen, up to 290px */
+  width: clamp(190px, calc((100vw - 304px) / 2 - 190px + var(--hero-shift)), 290px);
 }
 .hero__speech .speech__text {
-  max-height: 210px;
+  max-height: 170px;
   overflow-y: auto;
 }
 .speech__text--thinking {
@@ -639,8 +639,8 @@
 /* Speech box */
 .speech {
   position: relative;
-  max-width: 380px;
-  padding: 16px 20px;
+  max-width: 300px;
+  padding: 11px 15px;
   background: var(--cream-2);
   border: var(--border-w) solid var(--gold);
   border-radius: var(--r-lg);
@@ -651,10 +651,10 @@
   /* tail pointing at Rosy */
   content: '';
   position: absolute;
-  left: -15px;
+  left: -12px;
   top: 58%;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   background: var(--cream-2);
   border-left: var(--border-w) solid var(--gold);
   border-bottom: var(--border-w) solid var(--gold);
@@ -665,14 +665,14 @@
 .speech__who {
   display: block;
   font-family: var(--font-head);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--emerald);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .speech__text {
-  font-size: 1.1rem;
-  line-height: 1.4;
+  font-size: 0.98rem;
+  line-height: 1.38;
 }
 
 /* ================= Bottom panel: cards ================= */
