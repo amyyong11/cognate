@@ -113,7 +113,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
       setAttached({ source: await prepareSourceFile(file), size: file.size });
       if (!notesTitle) setNotesTitle(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
     } catch (err) {
-      const reason = err instanceof FileReadError ? err.message : "Rosy couldn't read that file. You can paste the text in instead.";
+      const reason = err instanceof FileReadError ? err.message : "We couldn't read that file. You can paste the text in instead.";
       setFeedback({ kind: 'error', reason });
     } finally {
       setReading(null);
@@ -148,7 +148,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
       ) : (
       <form className="panel picker__panel" onSubmit={onSubmit}>
         <h1 className="picker__title">What do you want to teach Rosy?</h1>
-        <p className="picker__lead">Upload your class notes and Rosy will learn exactly what you're studying.</p>
+        <p className="picker__lead">Upload your class notes and we'll turn them into cards for you to teach Rosy.</p>
 
         <div className="picker__body">
           {/* Option 1: upload a file (the AI reads it directly) */}
@@ -168,7 +168,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
                 </span>
                 <span className="attachment__text">
                   <span className="attachment__name">{attached.source.name}</span>
-                  <span className="attachment__size">{fileSize(attached.size)} · ready for Rosy</span>
+                  <span className="attachment__size">{fileSize(attached.size)} · ready</span>
                 </span>
                 <button
                   type="button"
@@ -214,7 +214,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
 
           {/* Option 2: paste text (or add to the file) */}
           <label className="picker__label" htmlFor="notes-input">
-            {attached ? 'Add a note for Rosy' : 'Paste your notes'}{' '}
+            {attached ? 'Add a note' : 'Paste your notes'}{' '}
             <span className="muted">{attached ? '(optional)' : '(instead of a file)'}</span>
           </label>
           <div className="paste">
@@ -235,7 +235,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
           </div>
           {tooLong && (
             <p className="picker__note is-warn">
-              That's a lot for Rosy! Please trim it to the part you're studying (about {MAX_CHARS.toLocaleString()} characters).
+              That's a lot of notes! Please trim it to the part you're studying (about {MAX_CHARS.toLocaleString()} characters).
             </p>
           )}
           <label className="picker__label" htmlFor="notes-title">

@@ -43,7 +43,7 @@ async function docxText(file: File): Promise<string> {
     const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
     return value;
   } catch {
-    throw new FileReadError("Rosy couldn't open that Word file. Is it a .docx? (Older .doc files need saving as .docx first.)");
+    throw new FileReadError("We couldn't open that Word file. Is it a .docx? (Older .doc files need saving as .docx first.)");
   }
 }
 
@@ -71,7 +71,7 @@ export async function prepareSourceFile(file: File): Promise<SourceFile> {
   const text = tidy(kind === 'docx' ? await docxText(file) : await file.text());
   if (!text) throw new FileReadError('That file looks empty. You can paste the text in instead.');
   if (text.length > MAX_TEXT_CHARS) {
-    throw new FileReadError("That file is a lot for Rosy! Try just the part you're studying.");
+    throw new FileReadError("That file is very long! Try just the part you're studying.");
   }
   return { name: file.name, kind: 'text', data: text };
 }

@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { CheckIcon, PageIcon } from './icons';
-
-/** When "Reading" hands over to "Finding the key ideas" (a guide; the server doesn't report steps). */
-const FIND_AFTER_S = 8;
-/** After this long, reassure the student that long notes are slow. */
-const SLOW_AFTER_S = 40;
-
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+import { PageIcon } from './icons';
 
 /**
- * Shown while the AI reads the student's notes: the steps, a moving bar and a timer,
- * so it's clear something is happening. Card writing is the next screen's step.
+ * What's happening, by seconds waited. A guide: the server doesn't report its steps, so the
+ * last one stays up (with a word of reassurance for long files) until the reading is done.
+ */
+const STEPS: { from: number; file: string; notes: string }[] = [
+  { from: 0, file: 'Opening your file…', notes: 'Getting your notes…' },
+  { from: 3, file: 'Reading through your file…', notes: 'Reading through your notes…' },
+  { from: 10, file: 'Picking out the key ideas…', notes: 'Picking out the key ideas…' },
+  { from: 75, file: 'Still reading. Big files can take a few minutes…', notes: 'Still reading. Long notes take a little longer…' },
+];
+
+/**
+ * Shown while the AI reads the student's notes: a spinner and what's happening right now.
+ * The app reads the notes, not Rosy: she only ever learns from what the student teaches her.
  */
 export function ReadingProgress({ name, isFile, onCancel }: { name: string; isFile: boolean; onCancel: () => void }) {
   const [elapsed, setElapsed] = useState(0);
@@ -20,56 +24,32 @@ export function ReadingProgress({ name, isFile, onCancel }: { name: string; isFi
     return () => clearInterval(t);
   }, []);
 
-  const active = elapsed < FIND_AFTER_S ? 1 : 2;
-  const steps = [
-    isFile ? `Opened ${name}` : 'Got your notes',
-    isFile ? 'Reading your file' : 'Reading your notes',
-    'Finding the key ideas',
-    'Writing your cards',
-  ];
+  const step = [...STEPS].reverse().find((s) => elapsed >= s.from)!;
 
   return (
     <section className="panel picker__panel reading" aria-busy="true" aria-labelledby="reading-title">
       <h1 id="reading-title" className="picker__title">
-        Rosy is reading…
+        Making your cards
       </h1>
-      <div className="reading__file">
-        <span className="attachment__icon" aria-hidden="true">
-          <PageIcon size={22} />
-        </span>
-        <span className="attachment__name">{name}</span>
-      </div>
+      {isFile && (
+        <div className="reading__file">
+          <span className="attachment__icon" aria-hidden="true">
+            <PageIcon size={18} />
+          </span>
+          <span className="attachment__name" title={name}>
+            {name}
+          </span>
+        </div>
+      )}
 
-      <div className="reading__bar" role="progressbar" aria-label="Reading your notes" aria-valuetext={steps[active]}>
-        <span />
-      </div>
-
-      <ol className="reading__steps" aria-live="polite">
-        {steps.map((label, i) => {
-          const state = i < active ? 'is-done' : i === active ? 'is-active' : '';
-          return (
-            <li key={label} className={'reading__step ' + state}>
-              <span className="reading__dot" aria-hidden="true">
-                {i < active ? <CheckIcon size={12} /> : i === active ? <i /> : null}
-              </span>
-              <span>
-                {label}
-                {i === active && '…'}
-                {i < active && <span className="visually-hidden"> (done)</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <p className="reading__time">
-        <span aria-hidden="true">{mmss(elapsed)}</span>
-        {elapsed >= SLOW_AFTER_S && <> · Long notes can take a minute or two. Hang tight!</>}
+      <div className="reading__spinner" aria-hidden="true" />
+      <p className="reading__status" role="status" key={step.from}>
+        {isFile ? step.file : step.notes}
       </p>
 
-      <div className="picker__actions reading__actions">
-        <button type="button" className="btn btn--cream" onClick={onCancel}>
-          Cancel
+      <div className="reading__actions">
+        <button type="button" className="link-btn reading__cancel" onClick={onCancel}>
+          Cancel and go back
         </button>
       </div>
     </section>

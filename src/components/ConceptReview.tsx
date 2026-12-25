@@ -238,7 +238,7 @@ export function ConceptReview({
   return (
     <section className="panel picker__panel review" aria-labelledby="review-title" aria-busy={!deck}>
       <h1 id="review-title" className="picker__title">
-        {!deck ? 'Rosy is making your cards…' : mode === 'edit' ? 'Your cards' : 'Your cards are ready'}
+        {!deck ? 'Making your cards…' : mode === 'edit' ? 'Your cards' : 'Your cards are ready'}
       </h1>
       <p className="review__lead">
         {cardCount} cards from <strong>{sourceLabel}</strong> across {concepts.length}{' '}
@@ -398,7 +398,7 @@ export function ConceptReview({
             onChange={(e) => setNewIdea({ ...newIdea, name: e.target.value })}
           />
           <label className="idea__label" htmlFor="new-idea-summary">
-            What it means <span className="muted">(two or three accurate sentences; Rosy is graded against this)</span>
+            What it means <span className="muted">(two or three accurate sentences; explanations are checked against this)</span>
           </label>
           <textarea
             id="new-idea-summary"

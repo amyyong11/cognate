@@ -80,13 +80,13 @@ app.post('/api/topic', async (req, res) => {
       const parsed = parseTopicResponse(text);
       if (parsed) return res.json(parsed);
     }
-    return res.status(502).json({ error: "Rosy couldn't make sense of that one. Try rephrasing the topic?" });
+    return res.status(502).json({ error: "We couldn't make sense of that one. Try rephrasing the topic?" });
   } catch (err) {
     console.error('/api/topic failed', err);
     if (body.sourceFile && err instanceof Anthropic.BadRequestError) {
       // Usually the file itself: too many pages, too long, or a PDF the API can't open.
       return res.status(422).json({
-        error: `Rosy couldn't read ${body.sourceFile.name}. Try a shorter file (under about 100 pages) or paste the part you're studying.`,
+        error: `We couldn't read ${body.sourceFile.name}. Try a shorter file (under about 100 pages) or paste the part you're studying.`,
       });
     }
     return res.status(502).json({ error: 'Something went wrong talking to the AI. Please try again.' });
@@ -183,7 +183,7 @@ app.post('/api/hand', async (req, res) => {
 // Body-parser errors (too large, broken JSON) as friendly JSON instead of an HTML page.
 app.use((err: { type?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (err?.type === 'entity.too.large') {
-    const error = req.path === '/api/topic' ? 'That file is too big for Rosy. Please use one under 20 MB.' : 'Request too large';
+    const error = req.path === '/api/topic' ? 'That file is too big. Please use one under 20 MB.' : 'Request too large';
     return res.status(413).json({ error });
   }
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Bad request' });

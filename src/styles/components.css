@@ -1556,23 +1556,57 @@
 /* ---------- Reading the notes (loading) ---------- */
 
 .reading {
-  align-items: stretch;
+  align-items: center;
+  gap: 16px;
 }
 
 .reading__file {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  max-width: 100%;
+  margin-top: -6px;
 }
-
+.reading__file .attachment__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
 .reading__file .attachment__name {
   max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  color: var(--text-2);
 }
 
-/* An indeterminate bar: we don't know how long the AI will take. */
-.reading__bar,
+.reading__spinner {
+  width: 56px;
+  height: 56px;
+  margin-top: 6px;
+  border-radius: 50%;
+  border: 6px solid var(--cream-row-border);
+  border-top-color: var(--emerald);
+  border-right-color: var(--gold);
+  animation: spin 0.9s linear infinite;
+}
+
+.reading__status {
+  min-height: 1.4em;
+  text-align: center;
+  font-family: var(--font-head);
+  font-size: 1.08rem;
+  color: var(--choc);
+  animation: status-in 0.4s ease both;
+}
+@keyframes status-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* shared with the card-writing progress on the next screen */
 .deck-progress__bar {
   position: relative;
   height: 12px;
@@ -1582,91 +1616,12 @@
   overflow: hidden;
 }
 
-.reading__bar span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 38%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--emerald), #2fa37a, var(--emerald));
-  animation: reading-slide 1.5s ease-in-out infinite;
-}
-
-@keyframes reading-slide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(270%); }
-}
-
-.reading__steps {
-  list-style: none;
-  margin: 4px auto 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.reading__step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-2);
-  font-weight: 700;
-}
-
-.reading__step.is-active {
-  color: var(--choc);
-  font-family: var(--font-head);
-  font-weight: 400;
-  font-size: 1.08rem;
-}
-
-.reading__step.is-done {
-  color: var(--emerald);
-}
-
-.reading__dot {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid var(--cream-row-border);
-  background: var(--cream-2);
-}
-
-.reading__step.is-done .reading__dot {
-  border-color: var(--emerald);
-  background: var(--emerald);
-  color: #fff;
-}
-
-.reading__step.is-active .reading__dot {
-  border-color: var(--gold);
-}
-
-.reading__step.is-active .reading__dot i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--gold);
-  animation: reading-pulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes reading-pulse {
-  from { transform: scale(0.6); opacity: 0.6; }
-  to { transform: scale(1.1); opacity: 1; }
-}
-
-.reading__time {
-  text-align: center;
-  font-size: 0.88rem;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-
 .reading__actions {
+  display: flex;
   justify-content: center;
+}
+.reading__cancel {
+  font-size: 0.88rem;
 }
 
 /* Card writing: real progress, filled as each batch of cards arrives. */
@@ -1692,13 +1647,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reading__bar span {
+  .reading__status {
     animation: none;
-    width: 100%;
-    opacity: 0.35;
   }
-  .reading__step.is-active .reading__dot i {
-    animation: none;
+  .reading__spinner {
+    animation-duration: 2.4s; /* slower, but still turning so it's clear something is happening */
   }
 }
 
