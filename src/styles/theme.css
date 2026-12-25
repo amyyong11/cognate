@@ -85,6 +85,11 @@
      The level is told by the tag on the card; the colours above still mark levels in the
      sidebar meters, legend and stats. */
   --card: #cbb6ec;
+  /* card faces, one pastel per level; the writing on all of them is --card-ink */
+  --card-recall: #cbb6ec; /* lavender */
+  --card-explain: #b4d5f3; /* light blue */
+  --card-connect: #f5c2d8; /* light pink */
+  --card-apply: #c2e5b6; /* light green */
   --card-ink: #2e1a47;
 
   /* Warnings (over a limit, remove, due for review): a rust red, kept apart from the levels. */

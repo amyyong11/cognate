@@ -311,7 +311,7 @@ export function ConceptReview({
                     : [
                         <div
                           key={level}
-                          className="deck-card is-waiting"
+                          className={`deck-card deck-card--${level} is-waiting`}
                           role="status"
                           aria-label={`Writing the ${LEVEL_META[level].name} card for ${c.name}`}
                         >
