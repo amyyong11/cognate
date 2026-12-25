@@ -46,6 +46,7 @@ export function ReadingProgress({ name, isFile, onCancel }: { name: string; isFi
       <p className="reading__status" role="status" key={step.from}>
         {isFile ? step.file : step.notes}
       </p>
+      {elapsed < STEPS[STEPS.length - 1].from && <p className="reading__hint">This can take about 30 seconds.</p>}
 
       <div className="reading__actions">
         <button type="button" className="link-btn reading__cancel" onClick={onCancel}>

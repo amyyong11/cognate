@@ -1606,6 +1606,13 @@
   from { opacity: 0; transform: translateY(4px); }
 }
 
+.reading__hint {
+  margin-top: -10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
 /* shared with the card-writing progress on the next screen */
 .deck-progress__bar {
   position: relative;
