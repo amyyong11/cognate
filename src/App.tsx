@@ -39,7 +39,7 @@ export default function App() {
   const entry = save.activeTopicId ? save.topics[save.activeTopicId] : undefined;
   const topic = entry?.topic ?? null;
   const progress = entry?.progress ?? null;
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(true); // the app opens on the start page
   const [statsOpen, setStatsOpen] = useState(false); // the topic stats page
 
   // Re-render once a minute so review times ("in 3 h", "Now") stay current.

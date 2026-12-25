@@ -11,12 +11,12 @@ interface Settings {
 
 const DEFAULTS: Settings = { music: 'off', volume: 0.5 };
 
+/** Every visit starts with no music; only the volume is remembered between visits. */
 function load(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
-    const id = TRACKS.some((t) => t.id === s.music) ? s.music! : 'off';
     const volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : DEFAULTS.volume;
-    return { music: id, volume };
+    return { music: 'off', volume };
   } catch {
     return DEFAULTS;
   }
@@ -28,12 +28,11 @@ export function SettingsMenu() {
   const [settings, setSettings] = useState<Settings>(load);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  // Apply and remember. A saved track resumes on the first click after a reload
-  // (browsers block sound until the page has been interacted with).
+  // Apply the choice; remember only the volume.
   useEffect(() => {
     music.setVolume(settings.volume);
     music.play(settings.music === 'off' ? null : settings.music);
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(KEY, JSON.stringify({ volume: settings.volume }));
   }, [settings]);
 
   useEffect(() => {
