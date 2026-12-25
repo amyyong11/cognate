@@ -13,7 +13,7 @@ import { Pip, type PipHandle } from './pip/Pip';
 import { LEVEL_META, MAX_STAGE, STAGE_BLURBS, STAGE_NAMES } from './learning/config';
 import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
 import { gameNow, isDue, reviewQueue } from './learning/memory';
-import { buildHand } from './learning/hand';
+import { buildHand, handIsStale } from './learning/hand';
 import { loadSave, newProgress, writeSave } from './state/store';
 import { useChat } from './state/useChat';
 
@@ -149,9 +149,10 @@ export default function App() {
   /** Show the pre-written next hand if there is one, otherwise write one now. */
   const dealFrom = useCallback(
     async (t: Topic, p: TopicProgress) => {
-      if (p.nextHand?.length) {
-        setHand(p.nextHand);
-        updateProgress(t.id, (x) => ({ ...x, nextHand: null }));
+      const saved = p.nextHand?.length ? p.nextHand : null;
+      if (saved) updateProgress(t.id, (x) => ({ ...x, nextHand: null }));
+      if (saved && !handIsStale(saved, t, p)) {
+        setHand(saved);
         return;
       }
       setHand(null);

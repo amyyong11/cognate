@@ -20,6 +20,17 @@ export function learnerSummary(topic: Topic, progress: TopicProgress, conceptIds
   });
 }
 
+/**
+ * A hand written earlier (in the background, maybe days ago) is stale if the ideas due for
+ * review have changed since: dealing it would skip a review or repeat one already done.
+ */
+export function handIsStale(hand: Card[], topic: Topic, progress: TopicProgress): boolean {
+  const key = (ids: string[]) => [...ids].sort().join('|');
+  const dueNow = pickSlots(topic, progress).filter((s) => s.kind === 'review').map((s) => s.conceptId);
+  const inHand = hand.filter((c) => c.kind === 'review').map((c) => c.conceptId);
+  return key(dueNow) !== key(inHand);
+}
+
 let handCounter = 0;
 
 /** `inPlay`: the card being taught right now (its outcome isn't recorded yet), so it isn't repeated. */

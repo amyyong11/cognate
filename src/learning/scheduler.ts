@@ -1,19 +1,45 @@
-// TEMPORARY slot picker so any topic can be played now.
-// Step 6 replaces this with the full scheduler (review / fix / learn / stretch + memory model).
-import { LEVELS, type CardOutcome, type Slot, type Topic, type TopicProgress } from '../../shared/types';
-import { HAND } from './config';
+// Deals the six slots of a hand, in this order:
+//   review  – ideas the memory model says are fading (spaced repetition), most faded first
+//   fix     – the idea whose last card left gaps or showed a misconception
+//   learn   – least-advanced ideas, foundational order as tiebreak
+//   stretch – one level above the most advanced idea
+import { LEVELS, type CardOutcome, type Level, type Slot, type Topic, type TopicProgress } from '../../shared/types';
+import { HAND, PASS_SCORE } from './config';
 import { levelIndex, newConceptMemory } from './levels';
+import { gameNow, isDue, recall } from './memory';
 
-export function pickSlots(topic: Topic, progress: TopicProgress): Slot[] {
+/** A review asks again at the deepest level the student has already shown they understand. */
+function reviewLevel(history: CardOutcome[], current: Level): Level {
+  const passed = history.filter((o) => o.depth_score >= PASS_SCORE).map((o) => levelIndex(o.level));
+  return passed.length ? LEVELS[Math.max(...passed)] : current;
+}
+
+export function pickSlots(topic: Topic, progress: TopicProgress, now = gameNow(progress)): Slot[] {
   const mem = (id: string) => progress.memory[id] ?? newConceptMemory();
   const slots: Slot[] = [];
+
+  // Review: due ideas (recall below the threshold), the most faded first.
+  const due = topic.concepts
+    .filter((c) => isDue(progress.memory[c.id], now))
+    .map((c) => ({ c, r: recall(progress.memory[c.id], now) ?? 1 }))
+    .sort((a, b) => a.r - b.r)
+    .slice(0, HAND.maxReview);
+  for (const { c, r } of due) {
+    const m = mem(c.id);
+    slots.push({
+      conceptId: c.id,
+      level: reviewLevel(m.history, m.level),
+      kind: 'review',
+      reason: `review: recall down to ${Math.round(r * 100)}%`,
+    });
+  }
 
   // Fix: the concept whose most recent card left key points missing or showed a misconception.
   const recent = topic.concepts
     .map((c) => mem(c.id).history.at(-1))
     .filter((o): o is CardOutcome => !!o && (o.missingKeyPoints.length > 0 || !!o.misconception))
     .sort((a, b) => b.at - a.at)[0];
-  if (recent) {
+  if (recent && slots.length < HAND.size - 1) {
     slots.push({ conceptId: recent.conceptId, level: mem(recent.conceptId).level, kind: 'fix', reason: 'fix: last card left gaps' });
   }
 
