@@ -17,6 +17,11 @@ export function ChatPanel({ card, covered }: { card: Card; covered: string[] }) 
             <ClockIcon size={12} /> Review
           </span>
         )}
+        {card.kind === 'retry' && (
+          <span className="review-tag review-tag--retry">
+            <ClockIcon size={12} /> Try again
+          </span>
+        )}
         <span className="chat__prompt">{card.prompt}</span>
       </div>
       <div className="chat__notes">

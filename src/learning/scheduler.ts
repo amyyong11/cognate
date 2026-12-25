@@ -1,12 +1,14 @@
 // Deals the six slots of a hand, in this order:
 //   review  – ideas the memory model says are fading (spaced repetition), most faded first
-//   fix     – the idea whose last card left gaps or showed a misconception
+//   retry   – the very cards the student struggled with, due again (spaced per card), hardest first
+//   fix     – the idea whose last card left gaps or showed a misconception (a fresh card on it)
 //   learn   – least-advanced ideas, foundational order as tiebreak
 //   stretch – one level above the most advanced idea
 import { LEVELS, type CardOutcome, type Level, type Slot, type Topic, type TopicProgress } from '../../shared/types';
-import { HAND, PASS_SCORE } from './config';
+import { HAND, PASS_SCORE, PRACTICE } from './config';
 import { levelIndex, newConceptMemory } from './levels';
 import { gameNow, isDue, recall } from './memory';
+import { dueRetries } from './practice';
 
 /** A review asks again at the deepest level the student has already shown they understand. */
 function reviewLevel(history: CardOutcome[], current: Level): Level {
@@ -14,7 +16,8 @@ function reviewLevel(history: CardOutcome[], current: Level): Level {
   return passed.length ? LEVELS[Math.max(...passed)] : current;
 }
 
-export function pickSlots(topic: Topic, progress: TopicProgress, now = gameNow(progress)): Slot[] {
+/** `skipCardId`: the card being taught right now, so it isn't dealt again in the next hand. */
+export function pickSlots(topic: Topic, progress: TopicProgress, now = gameNow(progress), skipCardId?: string): Slot[] {
   const mem = (id: string) => progress.memory[id] ?? newConceptMemory();
   const slots: Slot[] = [];
 
@@ -34,12 +37,26 @@ export function pickSlots(topic: Topic, progress: TopicProgress, now = gameNow(p
     });
   }
 
-  // Fix: the concept whose most recent card left key points missing or showed a misconception.
+  // Retry: cards the student struggled with, due again. Ideas still in the topic only.
+  const ideas = new Set(topic.concepts.map((c) => c.id));
+  for (const r of dueRetries(progress, now, skipCardId).filter((r) => ideas.has(r.card.conceptId)).slice(0, PRACTICE.maxPerHand)) {
+    if (slots.length >= HAND.size - 1) break;
+    slots.push({
+      conceptId: r.card.conceptId,
+      level: r.card.level,
+      kind: 'retry',
+      cardId: r.card.id,
+      reason: `retry: struggled ${r.struggles} of ${r.attempts} time${r.attempts === 1 ? '' : 's'}`,
+    });
+  }
+
+  // Fix: the concept whose most recent card left key points missing or showed a misconception
+  // (skipped when that card is already being retried: the retry is the fix).
   const recent = topic.concepts
     .map((c) => mem(c.id).history.at(-1))
     .filter((o): o is CardOutcome => !!o && (o.missingKeyPoints.length > 0 || !!o.misconception))
     .sort((a, b) => b.at - a.at)[0];
-  if (recent && slots.length < HAND.size - 1) {
+  if (recent && slots.length < HAND.size - 1 && !slots.some((s) => s.kind === 'retry' && s.conceptId === recent.conceptId)) {
     slots.push({ conceptId: recent.conceptId, level: mem(recent.conceptId).level, kind: 'fix', reason: 'fix: last card left gaps' });
   }
 

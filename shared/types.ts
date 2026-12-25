@@ -76,7 +76,8 @@ export interface TopicResponse {
 
 // ---------- Cards & hands ----------
 
-export type SlotKind = 'review' | 'fix' | 'learn' | 'stretch';
+/** retry: the exact card the student struggled with before, asked again (never sent to the card writer). */
+export type SlotKind = 'review' | 'fix' | 'learn' | 'stretch' | 'retry';
 
 /** What the scheduler (code) decides to practise. */
 export interface Slot {
@@ -84,6 +85,7 @@ export interface Slot {
   level: Level;
   kind: SlotKind;
   reason: string; // human-readable, shown in the debug panel
+  cardId?: string; // retry: the card to ask again (a key of TopicProgress.practice)
 }
 
 /** A specific, checkable thing a good explanation must include. */
@@ -202,6 +204,8 @@ export interface CardOutcome {
   missingKeyPoints: Pick<KeyPoint, 'label' | 'detail'>[]; // a later card can target these
   misconception: string | null;
   at: number; // ms timestamp (includes debug clock offset)
+  /** The card itself, so a card the student struggled with can be asked again. Not kept in history. */
+  card?: Card;
 }
 
 /** Spaced-repetition + level state for one concept. */
@@ -219,6 +223,19 @@ export interface TopicProgress {
   memory: Record<string, ConceptMemory>; // by concept id
   nextHand: Card[] | null; // pre-generated in the background
   clockOffsetDays: number; // debug "skip ahead N days"
+  /** Cards the student struggled with, by card id: spaced repetition per card (see learning/practice.ts). */
+  practice?: Record<string, PracticeRecord>;
+}
+
+/** One card the student has struggled with, and when to ask it again. */
+export interface PracticeRecord {
+  card: Card;
+  attempts: number;
+  struggles: number; // attempts that didn't pass
+  streak: number; // passes in a row since the last struggle
+  lastScore: DepthScore;
+  lastAt: number;
+  dueAt: number | null; // null: recovered, no longer asked again on its own
 }
 
 /** Everything in localStorage. */

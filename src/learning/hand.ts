@@ -27,9 +27,13 @@ export function learnerSummary(topic: Topic, progress: TopicProgress, conceptIds
  */
 export function handIsStale(hand: Card[], topic: Topic, progress: TopicProgress): boolean {
   const key = (ids: string[]) => [...ids].sort().join('|');
-  const dueNow = pickSlots(topic, progress).filter((s) => s.kind === 'review').map((s) => s.conceptId);
+  const slots = pickSlots(topic, progress);
+  const dueNow = slots.filter((s) => s.kind === 'review').map((s) => s.conceptId);
   const inHand = hand.filter((c) => c.kind === 'review').map((c) => c.conceptId);
-  return key(dueNow) !== key(inHand);
+  // Same for struggled cards that came due (or were retried) since the hand was written.
+  const retryNow = slots.flatMap((s) => (s.kind === 'retry' && s.cardId ? [s.cardId] : []));
+  const retryInHand = hand.filter((c) => c.kind === 'retry').map((c) => c.id);
+  return key(dueNow) !== key(inHand) || key(retryNow) !== key(retryInHand);
 }
 
 let handCounter = 0;
@@ -104,7 +108,10 @@ export function buildIdeaCards(topic: Topic, conceptId: string): Promise<Card[]>
 
 /** `inPlay`: the card being taught right now (its outcome isn't recorded yet), so it isn't repeated. */
 export async function buildHand(topic: Topic, progress: TopicProgress, inPlay?: Card | null): Promise<Card[]> {
-  const slots = pickSlots(topic, progress);
+  // A retry whose card can't be found (shouldn't happen) becomes a fresh card on the same idea.
+  const slots = pickSlots(topic, progress, undefined, inPlay?.id).map((s): Slot =>
+    s.kind === 'retry' && !(s.cardId && progress.practice?.[s.cardId]) ? { ...s, kind: 'fix', cardId: undefined } : s,
+  );
   const ids = [...new Set(slots.map((s) => s.conceptId))];
   const learner = learnerSummary(topic, progress, ids).map((l) =>
     inPlay && l.conceptId === inPlay.conceptId ? { ...l, usedPrompts: [...l.usedPrompts, inPlay.prompt] } : l,
@@ -113,7 +120,12 @@ export async function buildHand(topic: Topic, progress: TopicProgress, inPlay?: 
   // Cards from the student's checked deck go first, each one dealt only once.
   const taught = new Set(Object.values(progress.memory).flatMap((m) => m.history.map((o) => o.prompt)));
   if (inPlay) taught.add(inPlay.prompt);
-  const fromDeck: (Card | null)[] = slots.map((slot) => {
+  // Struggled cards are asked again exactly as they were (same id, so the practice record follows).
+  const retried = slots.map((slot) => (slot.kind === 'retry' && slot.cardId ? progress.practice?.[slot.cardId]?.card : undefined));
+  retried.forEach((c) => c && taught.add(c.prompt));
+  const fromDeck: (Card | null)[] = slots.map((slot, i) => {
+    const again = retried[i];
+    if (again) return { ...again, kind: 'retry', reason: slot.reason };
     const c = topic.deck?.find(
       (d) => d.conceptId === slot.conceptId && d.level === slot.level && !taught.has(d.prompt),
     );
@@ -139,6 +151,7 @@ export async function buildHand(topic: Topic, progress: TopicProgress, inPlay?: 
   const stamp = newStamp();
   return slots.map((_, i) => {
     const d = fromDeck[i];
+    if (d && retried[i]) return d; // keeps its id
     return d ? { ...d, id: `${stamp}-d${i}` } : written[missing.indexOf(i)];
   });
 }

@@ -2,6 +2,8 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { LEVELS, type CardOutcome, type GrowthStage, type Topic, type TopicProgress } from '../../shared/types';
 import { LEVEL_META, PASS_SCORE, STAGE_BLURBS, STAGE_NAMES } from '../learning/config';
 import { newConceptMemory, nextStageGoal } from '../learning/levels';
+import { dueLabel } from '../learning/memory';
+import { toughestCards } from '../learning/practice';
 import { Backdrop, EvolutionMeter, GroundShadow, HeroGrass } from './Scene';
 
 /** Weeks of activity shown, newest on the right (like GitHub's contribution graph). */
@@ -188,6 +190,7 @@ export function StatsPage({ topic, progress, now, pip }: { topic: Topic; progres
   const stage: GrowthStage = progress.stage;
   const goal = nextStageGoal(stage, topic, progress);
   const strong = outcomes.filter((o) => o.depth_score >= PASS_SCORE).length;
+  const tough = toughestCards(progress);
   const atLevel = LEVELS.map((lvl) => topic.concepts.filter((c) => (progress.memory[c.id] ?? newConceptMemory()).level === lvl).length);
 
   return (
@@ -216,7 +219,7 @@ export function StatsPage({ topic, progress, now, pip }: { topic: Topic; progres
         </section>
 
         <div className="stats__main">
-          <h1 className="stats__title">{topic.title}: teaching stats</h1>
+          <h1 className="stats__title">Teaching stats: {topic.title}</h1>
           <div className="stats__tiles">
             <StatTile value={outcomes.length} label="Cards taught" />
             <StatTile value={strong} label="Strong explanations" />
@@ -249,6 +252,30 @@ export function StatsPage({ topic, progress, now, pip }: { topic: Topic; progres
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="panel stats__panel" aria-labelledby="stats-tough">
+            <h2 id="stats-tough" className="stats__h2">Questions to practise</h2>
+            {tough.length ? (
+              <ul className="tough">
+                {tough.slice(0, 6).map((r) => (
+                  <li key={r.card.id} className="tough__item">
+                    <span className="tough__prompt">{r.card.prompt}</span>
+                    <span className="tough__meta">
+                      {topic.concepts.find((c) => c.id === r.card.conceptId)?.name ?? ''} · {LEVEL_META[r.card.level].name} · tricky{' '}
+                      {r.struggles} of {r.attempts} time{r.attempts === 1 ? '' : 's'}
+                    </span>
+                    <span className={'tough__when' + (r.dueAt! <= now ? ' is-due' : '')}>
+                      {r.dueAt! <= now ? 'In your next hand' : `Back ${dueLabel(r.dueAt!, now)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="tough__empty">
+                Questions you find tricky show up here, and come back in your hand until you've explained them well twice.
+              </p>
+            )}
           </section>
         </div>
       </div>

@@ -30,6 +30,18 @@ export const MEMORY = {
   growth: [0.4, 1.0, 1.8, 2.5] as const,
 };
 
+// ---------- Per-card practice (cards the student struggled with) ----------
+export const PRACTICE = {
+  /** After a struggle, ask the same card again this many minutes later, by the score it got (0, 1). */
+  retryMinutes: [5, 15] as const,
+  /** After passing a card they'd struggled with: days until it's asked again, doubling with each pass. */
+  confirmDays: 1,
+  /** Passes in a row (since the last struggle) before a card stops being asked again on its own. */
+  recoverAfter: 2,
+  /** Most struggled cards in one hand. */
+  maxPerHand: 2,
+};
+
 // ---------- Hand scheduler ----------
 export const HAND = {
   size: 6,

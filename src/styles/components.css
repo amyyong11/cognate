@@ -137,7 +137,20 @@
 .header__right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+}
+/* Nav buttons: all one compact size. */
+.header__right .btn {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+}
+.header__right .round-btn {
+  width: 34px;
+  height: 34px;
+}
+.header__right .round-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .topic-menu {
@@ -806,6 +819,19 @@
 }
 
 
+/* A card the student struggled with, asked again. */
+.card-face__retry {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+}
+.review-tag--retry {
+  background: #fbe0d6;
+  color: #8a3a20;
+}
 .review-tag {
   display: inline-flex;
   align-items: center;
@@ -1687,14 +1713,76 @@
   margin-top: -6px;
 }
 
+.deck__idea[hidden] {
+  display: none; /* filtered out by the Cards list search */
+}
+.review__no-match {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* Deck name: an editable title (big text on an underline, with a pencil), not a box. */
 .review__name {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 2px;
+}
+.review__name-label {
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.review__name-edit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(460px, 100%);
+}
+.review__name-input {
+  width: 100%;
+  padding: 2px 30px 4px;
+  border: 0;
+  border-bottom: 2px dashed var(--cream-row-border);
+  background: transparent;
+  color: var(--choc);
+  font: 600 1.5rem/1.3 var(--font-head);
+  text-align: center;
+}
+.review__name-input:hover {
+  border-bottom-color: var(--gold);
+}
+.review__name-input:focus {
+  outline: none;
+  border-bottom: 2px solid var(--gold);
+}
+.review__name-pencil {
+  position: absolute;
+  right: 4px;
+  color: var(--gold);
+  pointer-events: none;
 }
 
-.review__name .field {
-  flex: 1;
+/* Search (Cards list): a slim pill with a magnifier. */
+.review__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(420px, 100%);
+  margin: 0 auto;
+}
+.review__search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.review__search-input {
+  padding: 7px 14px 7px 38px;
+  border-width: 2px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.92rem;
 }
 
 .deck {
@@ -2208,7 +2296,7 @@ button.deck-card:focus-visible .card-face::after,
 
 /* ---------- Growth preview (test mode) ---------- */
 .preview-btn {
-  min-width: 190px;
+  min-width: 132px; /* "Watch Rosy grow" and "Exit preview" stay the same width */
   justify-content: center;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, color 0.3s, filter 0.25s;
 }
@@ -2769,6 +2857,51 @@ button.deck-card:focus-visible .card-face::after,
 .depth-split__seg {
   flex-basis: 0;
 }
+/* Questions to practise (stats page) */
+.tough {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tough__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--cream-row);
+  border: 2px solid var(--cream-row-border);
+}
+.tough__prompt {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.tough__meta {
+  grid-column: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tough__when {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.tough__when.is-due {
+  color: #8a3a20;
+}
+.tough__empty {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
 .depth-split__legend {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

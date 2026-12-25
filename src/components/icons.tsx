@@ -87,6 +87,29 @@ export function PlusIcon({ size = 14, ...rest }: P) {
   );
 }
 
+export function SearchIcon({ size = 18, ...rest }: P) {
+  return (
+    <svg viewBox="0 0 20 20" {...base(size, rest)}>
+      <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M12.8 12.8 17 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PencilIcon({ size = 16, ...rest }: P) {
+  return (
+    <svg viewBox="0 0 20 20" {...base(size, rest)}>
+      <path
+        d="M4 16l1-4 8.5-8.5a2 2 0 0 1 3 3L8 15l-4 1z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function SendIcon({ size = 18, ...rest }: P) {
   return (
     <svg viewBox="0 0 20 20" {...base(size, rest)}>

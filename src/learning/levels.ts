@@ -1,5 +1,6 @@
 // Level progress per concept, and growth stages. Pure functions.
 import { LEVELS, type CardOutcome, type ConceptMemory, type GrowthStage, type Level, type Topic, type TopicProgress } from '../../shared/types';
+import { recordPractice } from './practice';
 import { LEVEL_META, MAX_STAGE, MEMORY, PASS_SCORE, PASSES_TO_LEVEL_UP, PREREQ_LEVEL, STAGE_NAMES, STAGE_RULES } from './config';
 
 export const levelIndex = (l: Level) => LEVELS.indexOf(l);
@@ -14,7 +15,9 @@ export const passesAt = (m: ConceptMemory, level: Level) =>
 export function applyOutcome(progress: TopicProgress, topic: Topic, outcome: CardOutcome): TopicProgress {
   const memory = { ...progress.memory };
   const prev = memory[outcome.conceptId] ?? newConceptMemory();
-  const m: ConceptMemory = { ...prev, history: [...prev.history, outcome] };
+  const { card, ...kept } = outcome; // the card goes to the practice record, not the history
+  const m: ConceptMemory = { ...prev, history: [...prev.history, kept] };
+  const practice = card ? recordPractice(progress.practice, card, outcome) : progress.practice;
 
   // Memory: the first strong explanation starts the clock; every later card grows (or
   // shrinks) how long the idea lasts before it needs a review.
@@ -33,7 +36,7 @@ export function applyOutcome(progress: TopicProgress, topic: Topic, outcome: Car
     m.level = LEVELS[cur + 1];
   }
   memory[outcome.conceptId] = m;
-  return { ...progress, memory };
+  return { ...progress, memory, ...(practice ? { practice } : {}) };
 }
 
 /** A concept "reaches" a level once that level is unlocked (its current level is at or above it). */

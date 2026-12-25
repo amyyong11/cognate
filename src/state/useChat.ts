@@ -80,6 +80,7 @@ export function useChat({
         missingKeyPoints: missing.map(({ label, detail }) => ({ label, detail })),
         misconception: misconception.current,
         at: Date.now(),
+        card: c, // kept as a practice record if the student struggled with it
       };
     },
     [],

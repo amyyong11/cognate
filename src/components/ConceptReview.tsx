@@ -4,7 +4,7 @@ import { LEVELS } from '../../shared/types';
 import { LEVEL_META } from '../learning/config';
 import { buildDeck, buildIdeaCards } from '../learning/hand';
 import { CardBack, CardFront } from './Card';
-import { PlusIcon } from './icons';
+import { PencilIcon, PlusIcon, SearchIcon } from './icons';
 
 /**
  * One deck per draft topic, so a remount (or React's dev double-run) doesn't pay for it
@@ -131,6 +131,12 @@ export function ConceptReview({
   }, [topic]);
 
   const concepts = allConcepts.filter((c) => conceptIds.includes(c.id));
+  /** Search: an idea whose name or summary matches shows all its cards; otherwise only matching cards show. */
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const ideaHit = (c: Concept) => !q || c.name.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q);
+  const cardHit = (d: CardData) => !q || d.prompt.toLowerCase().includes(q) || d.pipOpening.toLowerCase().includes(q);
+  const visible = (c: Concept) => ideaHit(c) || cards.some((d) => d.conceptId === c.id && cardHit(d));
   const busy = !ready || writingIdeas.size > 0;
 
   function addIdea(e: FormEvent) {
@@ -259,21 +265,38 @@ export function ConceptReview({
       )}
 
       <div className="review__name">
-        <label className="picker__label" htmlFor="review-topic">
-          Topic name
+        <label className="review__name-label" htmlFor="review-topic">
+          Deck name
         </label>
+        <span className="review__name-edit">
+          <input
+            id="review-topic"
+            className="review__name-input"
+            value={title}
+            maxLength={120}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <PencilIcon className="review__name-pencil" />
+        </span>
+      </div>
+
+      <div className="review__search">
+        <SearchIcon className="review__search-icon" />
         <input
-          id="review-topic"
-          className="field"
-          value={title}
-          maxLength={120}
-          onChange={(e) => setTitle(e.target.value)}
+          id="review-search"
+          className="field review__search-input"
+          type="search"
+          placeholder="Search ideas and cards"
+          aria-label="Search ideas and cards"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
       </div>
+      {q && !concepts.some(visible) && <p className="review__no-match">No ideas or cards match “{query.trim()}”.</p>}
 
       <ol className="deck">
         {concepts.map((c, i) => (
-          <li key={c.id} className="deck__idea">
+          <li key={c.id} className="deck__idea" hidden={!visible(c)}>
             <div className="deck__head">
               <span className="idea__num" aria-hidden="true">
                 {i + 1}
@@ -311,9 +334,9 @@ export function ConceptReview({
             </div>
             <div className="deck__row">
               {LEVELS.flatMap((level, j) => {
-                const here = cards.filter((d) => d.conceptId === c.id && d.level === level);
+                const here = cards.filter((d) => d.conceptId === c.id && d.level === level && (ideaHit(c) || cardHit(d)));
                 if (!here.length) {
-                  return ready && !writingIdeas.has(c.id)
+                  return (ready && !writingIdeas.has(c.id)) || q
                     ? []
                     : [
                         <div

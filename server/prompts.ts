@@ -156,7 +156,7 @@ export function evaluateUserPrompt(req: EvaluateRequest): string {
         : '',
     c.sourceNote ? `Source note (where the notes differ from established knowledge): ${c.sourceNote}` : '',
     '',
-    `Card level: ${req.card.level.toUpperCase()}${req.card.kind === 'review' ? ' (a review card)' : ''}`,
+    `Card level: ${req.card.level.toUpperCase()}${req.card.kind === 'review' ? ' (a review card)' : req.card.kind === 'retry' ? ' (asked again: the student struggled with it before)' : ''}`,
     `Card prompt: ${req.card.prompt}`,
     `Goal: ${req.card.goal}`,
     `Anchor (the concrete case this conversation is about): ${req.card.anchor}`,

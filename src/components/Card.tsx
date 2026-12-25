@@ -3,12 +3,18 @@ import type { Card as CardData } from '../../shared/types';
 import { LEVEL_META } from '../learning/config';
 import { CardEmblem, ClockIcon } from './icons';
 
-export function CardBack() {
+/** `retry`: a card the student struggled with, marked on the back too so they can choose it. */
+export function CardBack({ retry = false }: { retry?: boolean }) {
   return (
     <div className="card-face card-face--back">
       <div className="card-face__inner">
         <CardEmblem size={64} />
       </div>
+      {retry && (
+        <span className="review-tag review-tag--retry card-face__retry">
+          <ClockIcon size={11} /> Try again
+        </span>
+      )}
     </div>
   );
 }
@@ -85,6 +91,11 @@ export function CardFront({ card, idea, big = false }: { card: CardData; idea?: 
             <ClockIcon size={11} /> Review
           </span>
         )}
+        {card.kind === 'retry' && (
+          <span className="review-tag review-tag--retry tc-art__ribbon">
+            <ClockIcon size={11} /> Try again
+          </span>
+        )}
       </div>
       <div className="tc-type">
         <span className="tc-type__level">{meta.name}</span>
@@ -121,10 +132,16 @@ export function Card({
       style={style}
       disabled={disabled}
       onClick={onPick}
-      aria-label={faceUp ? `${LEVEL_META[card.level].name} card: ${card.prompt}` : 'Face-down card'}
+      aria-label={
+        faceUp
+          ? `${LEVEL_META[card.level].name} card: ${card.prompt}`
+          : card.kind === 'retry'
+            ? 'Face-down card: one to try again'
+            : 'Face-down card'
+      }
     >
       <span className="card__flipper">
-        <CardBack />
+        <CardBack retry={card.kind === 'retry'} />
         <CardFront card={card} idea={idea} />
       </span>
     </button>
