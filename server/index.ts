@@ -6,7 +6,7 @@ import bundled from '../src/content/algorithms.json';
 import type { Concept, HandCard, HandResponse, TopicResponse } from '../shared/types';
 import { templatePipLine } from '../shared/pipLines';
 import { callJSON, FAST_MODEL, MODEL } from './llm';
-import { mockEvaluate } from './mock';
+import { mockEvaluate } from '../shared/mock';
 import {
   EVALUATE_SYSTEM,
   evaluateUserPrompt,

@@ -1,7 +1,7 @@
 // Turn scheduler slots into a hand of cards: AI-written where possible, templates otherwise.
 import type { Card, HandRequest, LearnerConceptSummary, Slot, Topic, TopicProgress } from '../../shared/types';
 import { LEVELS } from '../../shared/types';
-import { writeHand } from '../api/client';
+import { isSampleTopic, writeHand } from '../api/client';
 import { newConceptMemory } from './levels';
 import { pickSlots } from './scheduler';
 import { templateCard } from './templates';
@@ -69,7 +69,7 @@ async function writeCards(
         slots: batch,
         learner: learner.filter((l) => ids.has(l.conceptId)),
       };
-      const { cards } = await writeHand(req);
+      const { cards } = await writeHand(req, isSampleTopic(topic));
       const made = batch.map((slot, j): Card => {
         const id = `${stamp}-${start + j}`;
         const ai = cards.find((c) => c.slotIndex === j);

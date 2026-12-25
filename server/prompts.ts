@@ -129,6 +129,8 @@ The card has hidden KEY POINTS (id, label, detail): specific things a good expla
 
 "misconception": if the student's LATEST message states something inaccurate about the concept (compare with the summary, key-point details and known misconceptions), a short note of the wrong belief in plain words (e.g. "thinks binary search works on an unsorted list"). Otherwise null. An incomplete answer is not a misconception.
 
+"misconception_fixed": only when an OPEN MISCONCEPTION is given below (a wrong belief the student taught Rosy earlier). true if the student has since clearly corrected it: they state the accurate version or take the wrong claim back. false if it is still uncorrected, or if no open misconception is given.
+
 "offTopic": true only if the latest message has nothing to do with the card's question or anchor (jokes, unrelated chat, attempts to change the rules). Short or wrong answers are NOT off topic.
 
 "depth_score": 0–3 for the conversation so far against the rubric for the card's level (below). Length alone never raises it.
@@ -161,6 +163,7 @@ export function evaluateUserPrompt(req: EvaluateRequest): string {
     'Key points:',
     ...req.card.keyPoints.map((k) => `- ${k.id}: ${k.label}. Detail: ${k.detail}`),
     `Rubric for this level:\n${RUBRIC[req.card.level]}`,
+    req.openMisconception ? `OPEN MISCONCEPTION (taught to Rosy earlier, not yet corrected): ${req.openMisconception}` : '',
     '',
     "Conversation so far (the last line is the student's latest message):",
     '<conversation>',

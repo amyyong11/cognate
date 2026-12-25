@@ -105,7 +105,7 @@
   /* stays pinned to the top while long pages (the card review) scroll under it */
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 60; /* above the card picker (50), so the nav still works while a hand is shown */
 }
 
 .header__brand {
@@ -226,83 +226,114 @@
   gap: 7px;
 }
 
-.concept-row {
+/* Rosy's mix-ups: every wrong belief she holds right now, until the student corrects it. */
+.mixups {
+  padding: 9px 11px 10px;
+  border: 2px solid #ecb9a4;
+  border-radius: var(--r-sm);
+  background: #fff1ea;
+  box-shadow: 0 3px 0 var(--cream-shadow);
+}
+.mixups__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #8a3a20;
+}
+.mixups__count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d9643f;
+  color: #fff;
+  font-size: 0.72rem;
+  text-align: center;
+}
+.mixups__list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mixups__item {
+  padding: 5px 9px 6px;
+  border-radius: 9px;
+  background: #fffaf6;
+  border: 1.5px solid #f3cfc0;
+}
+.mixups__belief {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #6e2d17;
+}
+.mixups__idea {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-head);
+  font-size: 0.72rem;
+  color: var(--text-2);
+}
+.mixups__hint {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* One row per idea: its name and how much Rosy has learned about it. */
+.u-row {
   background: var(--cream-row);
   border: 2px solid var(--cream-row-border);
   border-radius: var(--r-sm);
-  padding: 7px 10px 8px;
+  padding: 7px 10px 9px;
 }
-
-.concept-row__top {
+.u-row__top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
-
-.concept-row__name {
+.u-row__name {
   font-weight: 800;
   font-size: 0.9rem;
   line-height: 1.25;
 }
-
-.concept-row__level {
+/* The idea being taught right now: its bar moves after every message. */
+.u-row.is-live {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 2px rgb(15 107 79 / 0.18);
+}
+.u-row__now {
   flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--emerald);
+  color: #fff;
   font-family: var(--font-head);
-  font-size: 0.78rem;
+  font-size: 0.66rem;
 }
-
-.concept-row__due {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 5px;
-  font-size: 0.76rem;
-  color: var(--text-2);
-}
-
-.concept-row__due svg {
-  color: var(--gold);
-}
-
-.depth-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-}
-
-.depth-bar__seg {
-  height: 8px;
+.u-bar {
+  height: 9px;
   border-radius: 6px;
   background: #eadbb4;
   overflow: hidden;
   box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.08);
 }
-
-.depth-bar__fill {
+.u-bar__fill {
   display: block;
   height: 100%;
   border-radius: 6px;
+  background: linear-gradient(90deg, var(--emerald), #3f9a62 70%, var(--gold));
   transition: width 0.5s ease;
 }
 
-.legend {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 10px;
-  padding-top: 8px;
-  border-top: 2px dashed var(--cream-row-border);
-  font-size: 0.78rem;
-  color: var(--text-2);
-}
-
-.legend__item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
+/* level swatch (stats page) */
 .legend__swatch {
   width: 11px;
   height: 11px;
@@ -791,7 +822,7 @@
 @media (prefers-reduced-motion: reduce) {
   .card,
   .card__flipper,
-  .depth-bar__fill {
+  .u-bar__fill {
     transition: none;
   }
   .card:not(:disabled):hover {
@@ -2324,72 +2355,6 @@ button.deck-card:focus-visible .card-face::after,
   .growth-track__fill,
   .preview-btn,
   .growth-preview .btn { transition: none; }
-}
-
-/* ================= Review box (sidebar) ================= */
-.review-box {
-  padding: 9px 11px 11px;
-  border: 2px solid transparent;
-  border-radius: var(--r-sm);
-  background: linear-gradient(#fff7e2, #fff7e2) padding-box, var(--gold-grad) border-box;
-  box-shadow: 0 3px 0 var(--cream-shadow);
-}
-
-.review-box__title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 7px;
-  font-size: 0.9rem;
-  color: var(--choc);
-}
-
-.review-box__clock {
-  flex: none;
-  color: #b08619;
-}
-
-.review-box__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.review-box__item {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 9px;
-  border-radius: 9px;
-  background: var(--cream-row);
-  border: 1.5px solid var(--cream-row-border);
-  font-size: 0.82rem;
-}
-
-.review-box__when {
-  flex: none;
-  font-family: var(--font-head);
-  font-size: 0.8rem;
-  color: var(--text-2);
-}
-
-.review-box__item.is-due {
-  border-color: var(--gold);
-  background: #fff1c4;
-}
-.review-box__item.is-due .review-box__when {
-  color: var(--warn);
-}
-
-.review-box__empty {
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-2);
 }
 
 /* ================= Polish ================= */

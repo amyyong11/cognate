@@ -86,11 +86,14 @@ export function ConceptReview({
   sourceLabel,
   onBack,
   onStart,
+  mode = 'new',
 }: {
   draft: Topic;
   sourceLabel: string;
   onBack: () => void;
   onStart: (topic: Topic) => void;
+  /** 'edit': the cards of a topic already being taught (the nav bar's Cards list), saved in place. */
+  mode?: 'new' | 'edit';
 }) {
   const [title, setTitle] = useState(topic.title);
   /** The AI's ideas plus any the student added. */
@@ -222,14 +225,14 @@ export function ConceptReview({
       title: title.trim() || topic.title,
       concepts: concepts.map((c) => ({ ...c, prerequisites: c.prerequisites.filter((p) => keep.has(p)) })),
       deck: deck.filter((c) => keep.has(c.conceptId)),
-      createdAt: Date.now(),
+      createdAt: mode === 'edit' ? topic.createdAt : Date.now(),
     });
   }
 
   return (
     <section className="panel picker__panel review" aria-labelledby="review-title" aria-busy={!deck}>
       <h1 id="review-title" className="picker__title">
-        {deck ? 'Your cards are ready' : 'Rosy is making your cards…'}
+        {!deck ? 'Rosy is making your cards…' : mode === 'edit' ? 'Your cards' : 'Your cards are ready'}
       </h1>
       <p className="review__lead">
         {cardCount} cards from <strong>{sourceLabel}</strong> across {concepts.length}{' '}
@@ -402,10 +405,10 @@ export function ConceptReview({
 
       <div className="picker__actions">
         <button type="button" className="btn btn--cream" onClick={onBack}>
-          Back to my notes
+          {mode === 'edit' ? 'Back to Rosy' : 'Back to my notes'}
         </button>
         <button type="button" className="btn btn--primary btn--big" disabled={!deck || busy} onClick={start}>
-          Start teaching Rosy
+          {mode === 'edit' ? 'Save changes' : 'Start teaching Rosy'}
         </button>
       </div>
 

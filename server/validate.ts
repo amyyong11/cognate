@@ -65,6 +65,7 @@ export function parseEvaluateRequest(body: unknown): EvaluateRequest | null {
   if (!c.keyPoints.every((k) => isStr(k?.id, 20) && isStr(k.label, 200) && isStr(k.detail, 600))) return null;
   if (!isStr(b.studentMessage, 4000) || !b.studentMessage.trim()) return null;
   if (!isMessages(b.history, 40)) return null;
+  if (b.openMisconception != null && !isStr(b.openMisconception, 400)) return null;
   return b as EvaluateRequest;
 }
 
@@ -79,6 +80,7 @@ export function parseEvaluation(text: string, keyPointIds: string[]): Evaluation
   return {
     covered: [...new Set(raw.covered.filter((id): id is string => typeof id === 'string' && valid.has(id)))],
     misconception: optStr(raw.misconception),
+    misconception_fixed: raw.misconception_fixed === true,
     offTopic: raw.offTopic,
     depth_score: score as DepthScore,
     missing_note: optStr(raw.missing_note, 200),
@@ -89,6 +91,7 @@ export function parseEvaluation(text: string, keyPointIds: string[]): Evaluation
 export const FALLBACK_EVALUATION: Evaluation = {
   covered: [],
   misconception: null,
+  misconception_fixed: false,
   offTopic: false,
   depth_score: 0,
   missing_note: null,

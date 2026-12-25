@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, CardOutcome, DepthScore, GrowthStage, SaveFile, Topic, TopicProgress } from '../shared/types';
 import { Header } from './components/Header';
-import { Sidebar, type ConceptRowData } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
 import { Backdrop, EvolutionMeter, ReplyBubble, SpeechBox, World } from './components/Scene';
 import { StatsPage } from './components/StatsPage';
 import { CardPopup, CardPopupReopen } from './components/CardPopup';
 import { ChatInput, ChatPanel } from './components/Chat';
 import { TopicPicker } from './components/TopicPicker';
+import { ConceptReview } from './components/ConceptReview';
 import { GrowthPreview } from './components/GrowthPreview';
 import { DebugPanel, DebugSection } from './components/DebugPanel';
 import { Pip, type PipHandle } from './pip/Pip';
 import { LEVEL_META, MAX_STAGE, STAGE_NAMES } from './learning/config';
-import { applyOutcome, levelFill, newConceptMemory, stageFor } from './learning/levels';
-import { gameNow, isDue, reviewQueue } from './learning/memory';
+import { applyOutcome, stageFor } from './learning/levels';
+import { gameNow } from './learning/memory';
 import { buildHand, handIsStale } from './learning/hand';
 import { loadSave, newProgress, writeSave } from './state/store';
 import { useChat } from './state/useChat';
@@ -41,6 +42,7 @@ export default function App() {
   const progress = entry?.progress ?? null;
   const [pickerOpen, setPickerOpen] = useState(true); // the app opens on the start page
   const [statsOpen, setStatsOpen] = useState(false); // the topic stats page
+  const [cardsListOpen, setCardsListOpen] = useState(false); // the topic's cards, to see and edit
 
   // Re-render once a minute so review times ("in 3 h", "Now") stay current.
   const [, setTick] = useState(0);
@@ -232,7 +234,9 @@ export default function App() {
     const concept = topic.concepts.find((c) => c.id === card.conceptId);
     if (!concept) return;
     pipRef.current?.play('hop', 'idle');
-    chat.start(card, concept);
+    // A wrong belief from an earlier card on this idea carries over until the student fixes it.
+    const open = saveRef.current.topics[topic.id]?.progress.memory[concept.id]?.history.at(-1)?.misconception ?? null;
+    chat.start(card, concept, open);
     setPhase('chat');
     prewriteNextHand(topic, card);
   };
@@ -261,6 +265,19 @@ export default function App() {
     setPickerOpen(false);
   };
 
+  /** The cards list was saved: keep progress, and deal from the edited cards from now on. */
+  const saveEditedCards = (t: Topic) => {
+    const e = saveRef.current.topics[t.id];
+    if (!e) return;
+    const progress = { ...e.progress, nextHand: null }; // a pre-written hand may hold old cards
+    setSave((s) => ({ ...s, topics: { ...s.topics, [t.id]: { topic: t, progress } } }));
+    setCardsListOpen(false);
+    if (phase === 'pick') {
+      setCardsOpen(true);
+      dealFrom(t, progress);
+    }
+  };
+
   const topicsMenu = Object.values(save.topics)
     .filter(({ topic: t }) => sessionTopics.includes(t.id) || t.id === save.activeTopicId)
     .sort((a, b) => a.topic.createdAt - b.topic.createdAt)
@@ -274,28 +291,42 @@ export default function App() {
       onSelectTopic={(id) => {
         setPickerOpen(false);
         setStatsOpen(false);
+        setCardsListOpen(false);
         setSave((s) => ({ ...s, activeTopicId: id }));
       }}
       onNewTopic={() => {
         setStatsOpen(false);
+        setCardsListOpen(false);
         setPickerOpen(true);
       }}
       onHome={() => {
         if (preview) previewExit();
         setStatsOpen(false);
+        setCardsListOpen(false);
         setPickerOpen(true);
       }}
-      onPreview={topic && !pickerOpen && !statsOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
+      onPreview={topic && !pickerOpen && !statsOpen && !cardsListOpen ? () => (preview ? previewExit() : previewPlay(1)) : undefined}
       previewing={!!preview}
       onStats={
         topic && !pickerOpen
           ? () => {
               if (preview) previewExit();
+              setCardsListOpen(false);
               setStatsOpen((o) => !o);
             }
           : undefined
       }
       statsOpen={statsOpen}
+      onCards={
+        topic && !pickerOpen
+          ? () => {
+              if (preview) previewExit();
+              setStatsOpen(false);
+              setCardsListOpen((o) => !o);
+            }
+          : undefined
+      }
+      cardsOpen={cardsListOpen}
     />
   );
 
@@ -312,13 +343,28 @@ export default function App() {
   }
 
   const now = gameNow(progress);
-  const rows: ConceptRowData[] = topic.concepts.map((concept) => {
-    const m = progress.memory[concept.id] ?? newConceptMemory();
-    return { concept, level: m.level, fill: levelFill(m), dueForReview: isDue(m, now) };
-  });
   const shownStage = preview?.stage ?? progress.stage;
   // The chat is spoken in the meadow: Rosy's latest line beside her, the student's opposite.
   const lastSaid = (role: 'pip' | 'student') => [...chat.messages].reverse().find((m) => m.role === role)?.text ?? '';
+  if (cardsListOpen) {
+    return (
+      <div className="app app--meadow">
+        <div className="page-meadow" aria-hidden="true">
+          <Backdrop followPointer={false} />
+        </div>
+        {header}
+        <div className="picker">
+          <ConceptReview
+            mode="edit"
+            draft={topic}
+            sourceLabel={topic.sourceFileName ?? (topic.sample ? 'the sample notes' : 'your notes')}
+            onBack={() => setCardsListOpen(false)}
+            onStart={saveEditedCards}
+          />
+        </div>
+      </div>
+    );
+  }
   if (statsOpen) {
     return (
       <div className="app">
@@ -339,7 +385,7 @@ export default function App() {
         chat={!preview && phase === 'chat'}
         pip={<Pip ref={pipRef} stage={shownStage} />}
         stage={shownStage}
-        stats={<Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />}
+        stats={<Sidebar topic={topic} progress={progress} now={now} live={preview ? null : chat.live} />}
         speech={
           preview ? null : phase === 'chat' ? (
             <SpeechBox text={lastSaid('pip')} thinking={chat.thinking} />

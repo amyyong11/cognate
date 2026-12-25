@@ -9,7 +9,7 @@ import { ConceptReview } from './ConceptReview';
 import { ReadingProgress } from './ReadingProgress';
 import bundledAlgorithms from '../content/algorithms.json';
 
-/** The built-in example: works offline and without an API key. */
+/** The built-in example: runs entirely offline and never calls the AI (see isSampleTopic). */
 function sampleTopic(level: StudentLevel): Topic {
   return {
     id: makeTopicId('Algorithms'),
@@ -21,6 +21,7 @@ function sampleTopic(level: StudentLevel): Topic {
     deck: bundledAlgorithms.cards.map(
       (c): Card => ({ ...(c as Omit<Card, 'kind' | 'source'>), kind: 'learn', source: 'bundled', reason: 'From the sample notes' }),
     ),
+    sample: true,
     createdAt: Date.now(),
   };
 }

@@ -22,9 +22,12 @@ interface Props {
   /** Toggle the topic stats page. Hidden when undefined. */
   onStats?: () => void;
   statsOpen?: boolean;
+  /** Toggle the cards list (see and edit the topic's cards). Hidden when undefined. */
+  onCards?: () => void;
+  cardsOpen?: boolean;
 }
 
-export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onHome, onPreview, previewing = false, onStats, statsOpen = false }: Props) {
+export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onNewTopic, onHome, onPreview, previewing = false, onStats, statsOpen = false, onCards, cardsOpen = false }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -52,6 +55,11 @@ export function Header({ currentTitle, topics, activeTopicId, onSelectTopic, onN
       </button>
 
       <div className="header__right">
+        {onCards && (
+          <button className="btn btn--cream" aria-pressed={cardsOpen} onClick={onCards}>
+            {cardsOpen ? 'Back to Rosy' : 'Cards list'}
+          </button>
+        )}
         {onStats && (
           <button className="btn btn--cream" aria-pressed={statsOpen} onClick={onStats}>
             {statsOpen ? 'Back to Rosy' : 'Topic stats'}

@@ -10,14 +10,6 @@ export const newConceptMemory = (): ConceptMemory => ({ level: 'recall', stabili
 export const passesAt = (m: ConceptMemory, level: Level) =>
   m.history.filter((o) => o.level === level && o.depth_score >= PASS_SCORE).length;
 
-/** Sidebar fill per level segment: mastered = 1, current = passes / needed, above = 0. */
-export function levelFill(m: ConceptMemory): [number, number, number, number] {
-  const cur = levelIndex(m.level);
-  return LEVELS.map((lvl, i) =>
-    i < cur ? 1 : i === cur ? Math.min(1, passesAt(m, lvl) / PASSES_TO_LEVEL_UP) : 0,
-  ) as [number, number, number, number];
-}
-
 /** Record a card outcome and move the concept up a level if it has earned it. */
 export function applyOutcome(progress: TopicProgress, topic: Topic, outcome: CardOutcome): TopicProgress {
   const memory = { ...progress.memory };

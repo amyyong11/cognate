@@ -1,81 +1,61 @@
-import { LEVELS, type Concept, type Level } from '../../shared/types';
-import { LEVEL_META } from '../learning/config';
-import { ClockIcon } from './icons';
-import { dueLabel, type ReviewItem } from '../learning/memory';
+import type { CardOutcome, Topic, TopicProgress } from '../../shared/types';
+import { applyOutcome } from '../learning/levels';
+import { learned, mixUps } from '../learning/understanding';
 
-export interface ConceptRowData {
-  concept: Concept;
-  level: Level; // current frontier level
-  /** Fill 0..1 for each of the 4 level segments. */
-  fill: [number, number, number, number];
-  dueForReview: boolean;
-}
+/**
+ * `live`: the card being taught right now, as if it ended this moment. The panel shows Rosy's
+ * understanding with it included, so it changes as the student explains (nothing is saved until
+ * the card ends).
+ */
+export function Sidebar({ topic, progress, now, live = null }: { topic: Topic; progress: TopicProgress; now: number; live?: CardOutcome | null }) {
+  const shown = live ? applyOutcome(progress, topic, { ...live, at: now }) : progress;
+  const mixed = mixUps(topic, shown);
 
-export function Sidebar({ rows, reviews, now }: { rows: ConceptRowData[]; reviews: ReviewItem[]; now: number }) {
   return (
     <aside className="panel sidebar" aria-labelledby="sidebar-title">
       <h2 id="sidebar-title" className="sidebar__title">What Rosy understands</h2>
 
-      <ul className="sidebar__list">
-        {rows.map(({ concept, level, fill, dueForReview }) => (
-          <li key={concept.id} className="concept-row">
-            <div className="concept-row__top">
-              <span className="concept-row__name">{concept.name}</span>
-              <span className="concept-row__level" style={{ color: LEVEL_META[level].text }}>
-                {LEVEL_META[level].name}
-              </span>
-            </div>
-            <div
-              className="depth-bar"
-              role="img"
-              aria-label={`${concept.name}: working on ${LEVEL_META[level].name}`}
-            >
-              {LEVELS.map((lvl, i) => (
-                <span key={lvl} className="depth-bar__seg">
-                  <span
-                    className="depth-bar__fill"
-                    style={{ width: `${Math.round(fill[i] * 100)}%`, background: LEVEL_META[lvl].color }}
-                  />
-                </span>
-              ))}
-            </div>
-            {dueForReview && (
-              <div className="concept-row__due">
-                <ClockIcon /> Review soon
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="legend" aria-label="Depth levels">
-        {LEVELS.map((lvl) => (
-          <span key={lvl} className="legend__item">
-            <span className="legend__swatch" style={{ background: LEVEL_META[lvl].color }} />
-            {LEVEL_META[lvl].name}
-          </span>
-        ))}
-      </div>
-
-      <section className="review-box" aria-labelledby="review-title">
-        <h3 id="review-title" className="review-box__title">
-          <ClockIcon size={18} className="review-box__clock" /> Coming back for review
-        </h3>
-        {reviews.length ? (
-          <ul className="review-box__list">
-            {reviews.slice(0, 4).map((r) => (
-              <li key={r.conceptId} className={'review-box__item' + (r.due ? ' is-due' : '')}>
-                <span className="review-box__name">{r.name}</span>
-                <span className="review-box__when">{dueLabel(r.dueAt, now)}</span>
+      {mixed.length > 0 && (
+        <section className="mixups" aria-labelledby="mixups-title">
+          <h3 id="mixups-title" className="mixups__title">
+            Rosy's mix-ups <span className="mixups__count">{mixed.length}</span>
+          </h3>
+          <ul className="mixups__list">
+            {mixed.map((m) => (
+              <li key={m.conceptId} className="mixups__item">
+                <span className="mixups__belief">“I think {m.belief}.”</span>
+                <span className="mixups__idea">{m.conceptName}</span>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="review-box__empty">
-            Ideas you teach Rosy well come back here before she forgets them, so they stick.
-          </p>
-        )}
-      </section>
+          <p className="mixups__hint">Explain it again and she'll fix it.</p>
+        </section>
+      )}
+
+      <ul className="sidebar__list">
+        {topic.concepts.map((c) => {
+          const pct = Math.round(learned(shown.memory[c.id]) * 100);
+          const teaching = live?.conceptId === c.id;
+          return (
+            <li key={c.id} className={'u-row' + (teaching ? ' is-live' : '')}>
+              <div className="u-row__top">
+                <span className="u-row__name">{c.name}</span>
+                {teaching && <span className="u-row__now">Teaching now</span>}
+              </div>
+              <div
+                className="u-bar"
+                role="progressbar"
+                aria-label={`How much Rosy has learned about ${c.name}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+              >
+                <span className="u-bar__fill" style={{ width: `${pct}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </aside>
   );
 }

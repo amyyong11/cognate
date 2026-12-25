@@ -1,5 +1,5 @@
 // Spaced repetition: how well Rosy still remembers each concept, and when it comes back.
-import type { ConceptMemory, Topic, TopicProgress } from '../../shared/types';
+import type { ConceptMemory, TopicProgress } from '../../shared/types';
 import { MEMORY } from './config';
 
 const DAY = 86_400_000;
@@ -23,22 +23,6 @@ export const isDue = (m: ConceptMemory | undefined, now: number) => {
   const d = dueAt(m);
   return d !== null && d <= now;
 };
-
-export interface ReviewItem {
-  conceptId: string;
-  name: string;
-  dueAt: number;
-  due: boolean;
-}
-
-/** Learnt concepts, soonest review first. */
-export function reviewQueue(topic: Topic, progress: TopicProgress, now: number): ReviewItem[] {
-  return topic.concepts
-    .map((c) => ({ c, d: dueAt(progress.memory[c.id]) }))
-    .filter((x): x is { c: (typeof topic.concepts)[number]; d: number } => x.d !== null)
-    .sort((a, b) => a.d - b.d)
-    .map(({ c, d }) => ({ conceptId: c.id, name: c.name, dueAt: d, due: d <= now }));
-}
 
 /** "Now", "in 40 min", "in 3 h", "in 2 days". */
 export function dueLabel(dueAt: number, now: number): string {

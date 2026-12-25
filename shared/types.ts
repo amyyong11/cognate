@@ -39,6 +39,8 @@ export interface Topic {
    * edited by the student before teaching. Each is dealt once; later cards are written fresh.
    */
   deck?: Card[];
+  /** The built-in sample notes: runs entirely offline, never calling the AI. */
+  sample?: boolean;
   createdAt: number;
 }
 
@@ -143,12 +145,16 @@ export interface EvaluateRequest {
   card: Pick<Card, 'level' | 'kind' | 'prompt' | 'goal' | 'anchor' | 'keyPoints'>;
   history: ChatMessage[];
   studentMessage: string;
+  /** A wrong belief Rosy picked up earlier and still holds, if any: the grader checks whether it's been corrected. */
+  openMisconception?: string | null;
 }
 
 /** Hidden grading of the conversation so far. */
 export interface Evaluation {
   covered: string[]; // key-point ids, cumulative across the conversation
   misconception: string | null;
+  /** The open misconception (from the request) has now been corrected by the student. */
+  misconception_fixed: boolean;
   offTopic: boolean;
   depth_score: DepthScore;
   missing_note: string | null;

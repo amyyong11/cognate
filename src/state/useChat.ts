@@ -3,9 +3,9 @@
 //                   → nextMove() (code decides what Rosy does)
 //                   → /api/teach/reply (Rosy phrases that move)
 //   "I'm done teaching" → Rosy's closing line → outcome recorded
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Card, CardOutcome, ChatMessage, Concept, DepthScore, Topic } from '../../shared/types';
-import { evaluate, reply } from '../api/client';
+import { evaluate, isSampleTopic, reply } from '../api/client';
 import { closingMove, initialConversation, nextMove, seedFrom, type ConversationState } from '../learning/conversation';
 
 export type ChatEnd = 'taught-back' | 'wrapped' | null;
@@ -32,6 +32,9 @@ export function useChat({
   const [thinking, setThinking] = useState(false);
   const [ended, setEnded] = useState<ChatEnd>(null);
   const [hasSpoken, setHasSpoken] = useState(false);
+  // Mirrors of the refs below, so the sidebar can show the card in progress as it changes.
+  const [liveScore, setLiveScore] = useState<DepthScore>(0);
+  const [liveMisconception, setLiveMisconception] = useState<string | null>(null);
 
   const conv = useRef<ConversationState>(initialConversation());
   const best = useRef<DepthScore>(0);
@@ -40,7 +43,11 @@ export function useChat({
   const recorded = useRef(false);
   const session = useRef(0); // bumps on start/finish so late replies from an old card are dropped
 
-  const start = useCallback((c: Card, con: Concept) => {
+  /**
+   * `openMisconception`: a wrong belief Rosy picked up about this idea on an earlier card and
+   * still holds. It stays on her record until the student corrects it, not just until the next card.
+   */
+  const start = useCallback((c: Card, con: Concept, openMisconception: string | null = null) => {
     session.current += 1;
     setCard(c);
     setConcept(con);
@@ -50,7 +57,9 @@ export function useChat({
     setEnded(null);
     conv.current = initialConversation(seedFrom(c.id));
     best.current = 0;
-    misconception.current = null;
+    misconception.current = openMisconception;
+    setLiveScore(0);
+    setLiveMisconception(openMisconception);
     spoke.current = false;
     setHasSpoken(false);
     recorded.current = false;
@@ -96,13 +105,18 @@ export function useChat({
         card: { level: card.level, kind: card.kind, prompt: card.prompt, goal: card.goal, anchor: card.anchor, keyPoints: card.keyPoints },
         history,
         studentMessage: msg,
-      });
+        openMisconception: misconception.current,
+      }, isSampleTopic(topic));
       if (session.current !== mySession) return;
       // Covered is cumulative: never lose a point the student already explained.
       const allCovered = card.keyPoints.map((k) => k.id).filter((id) => covered.includes(id) || ev.covered.includes(id));
       setCovered(allCovered);
       if (ev.depth_score > best.current) best.current = ev.depth_score;
+      // A new wrong belief replaces the old one; a correction clears it.
       if (ev.misconception) misconception.current = ev.misconception;
+      else if (ev.misconception_fixed) misconception.current = null;
+      setLiveScore(best.current);
+      setLiveMisconception(misconception.current);
       onScored(ev.depth_score);
 
       const decision = nextMove({ ...ev, covered: allCovered }, conv.current, card.keyPoints);
@@ -116,7 +130,7 @@ export function useChat({
         coveredLabels: allCovered.map(label),
         missingLabels: decision.missing.map((k) => k.label),
         recentMessages: withStudent.slice(-10),
-      });
+      }, isSampleTopic(topic));
 
       if (session.current !== mySession) return;
       setMessages([...withStudent, { role: 'pip', text: pipText }]);
@@ -144,7 +158,7 @@ export function useChat({
       coveredLabels: covered.map(label),
       missingLabels: card.keyPoints.filter((k) => !covered.includes(k.id)).map((k) => k.label),
       recentMessages: messages.slice(-10),
-    });
+    }, !!topic && isSampleTopic(topic));
     if (session.current !== mySession) return;
     setMessages((m) => [...m, { role: 'pip', text: pipText }]);
     setThinking(false);
@@ -152,7 +166,7 @@ export function useChat({
     setEnded(move.kind === 'close' ? 'taught-back' : 'wrapped');
     recorded.current = true;
     onEnded(outcomeOf(card, covered));
-  }, [card, concept, thinking, ended, covered, messages, onThinking, onReply, onEnded, outcomeOf]);
+  }, [card, concept, topic, thinking, ended, covered, messages, onThinking, onReply, onEnded, outcomeOf]);
 
   /** Leave this card. Returns its outcome if it wasn't recorded yet and the student said something. */
   const finish = useCallback((): CardOutcome | null => {
@@ -167,5 +181,16 @@ export function useChat({
     return outcome;
   }, [card, covered, outcomeOf]);
 
-  return { card, messages, covered, thinking, ended, hasSpoken, start, send, wrapUp, finish };
+  /**
+   * The card in progress as an outcome, as if the student ended it now (null until they speak,
+   * and once it's recorded). The sidebar previews Rosy's understanding with it.
+   */
+  const live = useMemo(
+    () => (card && hasSpoken && !ended ? outcomeOf(card, covered) : null),
+    // liveScore / liveMisconception: outcomeOf reads them from refs, so they're listed to recompute
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [card, hasSpoken, ended, covered, outcomeOf, liveScore, liveMisconception],
+  );
+
+  return { card, messages, covered, thinking, ended, hasSpoken, live, start, send, wrapUp, finish };
 }

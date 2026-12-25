@@ -31,6 +31,7 @@ export const TOPIC_SCHEMA = obj({
 export const EVALUATE_SCHEMA = obj({
   covered: strArr,
   misconception: { anyOf: [str, { type: 'null' }] },
+  misconception_fixed: { type: 'boolean' },
   offTopic: { type: 'boolean' },
   depth_score: { type: 'integer', enum: [0, 1, 2, 3] },
   missing_note: { anyOf: [str, { type: 'null' }] },

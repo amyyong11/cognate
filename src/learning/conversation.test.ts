@@ -11,6 +11,7 @@ const KP: KeyPoint[] = [
 const ev = (over: Partial<Evaluation> = {}): Evaluation => ({
   covered: [],
   misconception: null,
+  misconception_fixed: false,
   offTopic: false,
   depth_score: 1,
   missing_note: null,

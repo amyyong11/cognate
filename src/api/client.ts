@@ -1,14 +1,43 @@
 // Browser → our server. The API key never reaches the browser.
+// The sample notes never reach the server either: they run on the offline mock, so trying
+// the sample can't spend anything from the API key.
+import { mockEvaluate } from '../../shared/mock';
 import { templatePipLine } from '../../shared/pipLines';
 import type {
   EvaluateRequest,
   Evaluation,
+  HandCard,
   HandRequest,
   HandResponse,
   ReplyRequest,
+  Topic,
   TopicRequest,
   TopicResponse,
 } from '../../shared/types';
+import bundled from '../content/algorithms.json';
+
+/**
+ * The built-in sample (the Algorithms notes). Older saved samples have no flag, so they're
+ * also recognised by their pre-written cards and by not coming from the student's notes.
+ */
+export const isSampleTopic = (t: Pick<Topic, 'sample' | 'deck' | 'sourceText' | 'sourceFileName'>) =>
+  !!t.sample || (!t.sourceText && !t.sourceFileName && !!t.deck?.some((c) => c.source === 'bundled'));
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Pre-written sample cards for the slots they match; the caller fills the rest from templates. */
+function offlineHand(req: HandRequest): HandResponse {
+  const used = new Set(req.learner.flatMap((l) => l.usedPrompts));
+  const cards: HandCard[] = [];
+  req.slots.forEach((s, slotIndex) => {
+    const c = bundled.cards.find((b) => b.conceptId === s.conceptId && b.level === s.level && !used.has(b.prompt));
+    if (!c) return;
+    used.add(c.prompt);
+    const { prompt, goal, anchor, keyPoints, pipOpening } = c;
+    cards.push({ slotIndex, prompt, goal, anchor, keyPoints, pipOpening });
+  });
+  return { cards };
+}
 
 export class ApiError extends Error {}
 /** The student cancelled the request. */
@@ -45,7 +74,8 @@ export const setupTopic = (req: TopicRequest, signal?: AbortSignal) =>
   post<TopicResponse>('/api/topic', req, req.sourceFile ? 300000 : 120000, signal);
 
 /** Never throws: an empty hand means "use templates". */
-export async function writeHand(req: HandRequest): Promise<HandResponse> {
+export async function writeHand(req: HandRequest, offline = false): Promise<HandResponse> {
+  if (offline) return offlineHand(req);
   try {
     return await post<HandResponse>('/api/hand', req, 90000);
   } catch (err) {
@@ -55,17 +85,25 @@ export async function writeHand(req: HandRequest): Promise<HandResponse> {
 }
 
 /** Never throws: on failure nothing new is counted, so code probes the first missing point. */
-export async function evaluate(req: EvaluateRequest): Promise<Evaluation> {
+export async function evaluate(req: EvaluateRequest, offline = false): Promise<Evaluation> {
+  if (offline) {
+    await pause(500 + Math.random() * 400); // Rosy "thinks" for a moment, as she would online
+    return mockEvaluate(req);
+  }
   try {
     return await post<Evaluation>('/api/teach/evaluate', req);
   } catch (err) {
     console.warn('evaluate failed, using fallback', err);
-    return { covered: [], misconception: null, offTopic: false, depth_score: 0, missing_note: null };
+    return { covered: [], misconception: null, misconception_fixed: false, offTopic: false, depth_score: 0, missing_note: null };
   }
 }
 
 /** Never throws: falls back to a template line for the move. */
-export async function reply(req: ReplyRequest): Promise<string> {
+export async function reply(req: ReplyRequest, offline = false): Promise<string> {
+  if (offline) {
+    await pause(250);
+    return templatePipLine(req);
+  }
   try {
     return (await post<{ pip_reply: string }>('/api/teach/reply', req, 30000)).pip_reply;
   } catch (err) {
