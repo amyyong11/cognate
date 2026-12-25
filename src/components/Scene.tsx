@@ -18,6 +18,63 @@ function GroundShadow() {
   return <span className="hero__shadow" aria-hidden="true" />;
 }
 
+/**
+ * A strip of grass blades drawn in front of Rosy's hooves, in the 3D meadow's colours,
+ * so she stands *in* the grass instead of hovering over it. Blades are fixed (seeded)
+ * and sway in a few groups at slightly different speeds, like the meadow's wind.
+ */
+const GRASS_BLADES = (() => {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const blades: { d: string; group: number; shade: number }[] = [];
+  const COUNT = 260;
+  for (let i = 0; i < COUNT; i++) {
+    // denser in the middle (under her feet), thinning toward the ends
+    const u = (i + rnd()) / COUNT;
+    const x = 4 + u * 392;
+    const centre = 1 - Math.abs(u - 0.5) * 2;
+    const h = (26 + rnd() * 32) * (0.6 + 0.4 * centre);
+    const w = 1.5 + rnd() * 1.6;
+    const lean = (rnd() - 0.5) * 14;
+    const tipX = x + lean;
+    const tipY = 60 - h;
+    const midX = x + lean * 0.35;
+    const midY = 60 - h * 0.55;
+    blades.push({
+      d: `M${(x - w).toFixed(1)} 60 Q${(midX - w * 0.5).toFixed(1)} ${midY.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} Q${(midX + w * 0.5).toFixed(1)} ${midY.toFixed(1)} ${(x + w).toFixed(1)} 60Z`,
+      group: i % 3,
+      shade: rnd(),
+    });
+  }
+  return blades;
+})();
+
+function HeroGrass() {
+  return (
+    <svg className="hero__grass" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="hero-grass-a" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#174d31" />
+          <stop offset="0.55" stopColor="#2f7a46" />
+          <stop offset="1" stopColor="#6fb46f" />
+        </linearGradient>
+        <linearGradient id="hero-grass-b" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#123f28" />
+          <stop offset="0.6" stopColor="#276a3d" />
+          <stop offset="1" stopColor="#5a9f5e" />
+        </linearGradient>
+      </defs>
+      {[0, 1, 2].map((g) => (
+        <g key={g} className={`hero__grass-g hero__grass-g--${g}`}>
+          {GRASS_BLADES.filter((b) => b.group === g).map((b, i) => (
+            <path key={i} d={b.d} fill={b.shade > 0.5 ? 'url(#hero-grass-a)' : 'url(#hero-grass-b)'} />
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Evolution meter: one icon per stage along a gold track, the current one glowing, and its name. */
 export function EvolutionMeter({ stage }: { stage: GrowthStage }) {
   return (
@@ -89,10 +146,13 @@ export function World({
   stats,
   dock,
   chat = false,
+  stage,
 }: {
   /** The evolution meter, top-right of the meadow. */
   meter: ReactNode;
   pip: ReactNode;
+  /** Rosy's shown stage: the grown-up forms stand taller in the meadow. */
+  stage: number;
   speech?: ReactNode;
   /** The student's side of the conversation, opposite the speech bubble. */
   reply?: ReactNode;
@@ -116,10 +176,11 @@ export function World({
       <div className="world__stats">{stats}</div>
       <section className="world__center" aria-label="Rosy's meadow">
         <div className="world__hero">
-          <div className="hero">
+          <div className="hero" data-stage={stage}>
             <span className="hero__halo" aria-hidden="true" />
             <GroundShadow />
             {pip}
+            <HeroGrass />
             <span className="hero__nametag">Rosy</span>
             {speech && <div className="hero__speech">{speech}</div>}
             {reply && <div className="hero__reply">{reply}</div>}

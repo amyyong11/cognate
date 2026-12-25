@@ -310,6 +310,7 @@ export default function App() {
         banner={banner}
         chat={!preview && phase === 'chat'}
         pip={<Pip ref={pipRef} stage={shownStage} />}
+        stage={shownStage}
         stats={<Sidebar rows={rows} reviews={reviewQueue(topic, progress, now)} now={now} />}
         speech={
           preview ? (

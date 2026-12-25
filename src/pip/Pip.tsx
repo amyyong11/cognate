@@ -45,9 +45,12 @@ function frameModel(mv: ModelViewerElement) {
   const fitH = (d.y * 1.24) / 2 / tan;
   const fitW = (w * 1.04) / 2 / (tan * aspect);
   const dist = Math.max(fitH, fitW) + depth / 2;
-  const half = (dist - depth / 2) * tan; // visible half-height at the model's front plane
+  // Visible half-height at the target (the model's centre), so the floor lands at the same
+  // spot in the box for every stage, however deep the model is: Rosy's hooves then sit on
+  // the grass line the hero draws in front of her.
+  const half = dist * tan;
   const floor = c.y - d.y / 2;
-  mv.cameraTarget = `${c.x}m ${floor + half * 0.94}m ${c.z}m`;
+  mv.cameraTarget = `${c.x}m ${floor + half * 0.86}m ${c.z}m`;
   mv.cameraOrbit = `${AZIMUTH_DEG}deg ${POLAR_DEG}deg ${dist}m`;
   mv.jumpCameraToGoal();
 }

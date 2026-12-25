@@ -332,15 +332,39 @@
 /* ---- Rosy on her mound ---- */
 .hero {
   --pip-size: clamp(150px, calc(100cqh - 16px), 350px);
+  /* Rosy and her bubbles sit a little left of centre, giving the speech bubble room */
+  --hero-shift: 80px;
+  /* the model box (bigger for Adult/Guardian); her hooves land 7% above its bottom */
+  --box: var(--pip-size);
+  --floor: calc(var(--box) * 0.07);
   position: relative;
+  transform: translateX(calc(var(--hero-shift) * -1));
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
 .hero .pip {
+  z-index: 1; /* above her contact shadow, below the grass in front of her hooves */
   width: var(--pip-size);
   height: var(--pip-size);
+}
+
+/* Adult and Guardian stand taller: the model box grows upward and sideways into the
+   meadow while her feet, nametag and the bubbles stay exactly where they were. */
+.hero[data-stage='5'] { --pip-scale: 1.3; }
+.hero[data-stage='6'] { --pip-scale: 1.45; }
+.hero[data-stage='5'],
+.hero[data-stage='6'] {
+  /* capped by the height above the dock so the crown never slips under the header */
+  --box: min(var(--pip-size) * var(--pip-scale), 100cqh + 90px);
+}
+.hero[data-stage='5'] .pip,
+.hero[data-stage='6'] .pip {
+  --grow: calc(var(--box) - var(--pip-size));
+  width: var(--box);
+  height: var(--box);
+  margin: calc(var(--grow) * -1) calc(var(--grow) / -2) 0;
 }
 
 .hero__halo {
@@ -352,7 +376,8 @@
   height: 420px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgb(255 252 228 / 0.9) 0%, rgb(255 242 196 / 0.5) 34%, rgb(255 242 196 / 0) 66%);
+  /* a soft wash of sunlight, not a sticker glow, so she still reads as standing in the scene */
+  background: radial-gradient(circle, rgb(255 252 228 / 0.42) 0%, rgb(255 242 196 / 0.2) 34%, rgb(255 242 196 / 0) 66%);
   animation: halo-breathe 6s ease-in-out infinite;
 }
 
@@ -363,17 +388,53 @@
 .hero__shadow {
   position: absolute;
   left: 50%;
-  bottom: 14px;
-  z-index: -1;
-  width: calc(var(--pip-size) * 0.8);
-  height: calc(var(--pip-size) * 0.14);
+  /* centred on the hooves: the hero's bottom is 8px below the model box (nametag) */
+  bottom: calc(8px + var(--floor) - var(--box) * 0.05);
+  z-index: 0;
+  width: calc(var(--box) * 0.62);
+  height: calc(var(--box) * 0.1);
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(14 60 38 / 0.42), rgb(14 60 38 / 0.18) 55%, rgb(14 60 38 / 0));
+  background: radial-gradient(closest-side, rgb(8 38 22 / 0.6), rgb(8 38 22 / 0.32) 45%, rgb(8 38 22 / 0.1) 75%, rgb(8 38 22 / 0));
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* Grass in front of her hooves: the tips reach a little above where she stands. */
+.hero__grass {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 2;
+  width: calc(var(--box) * 1.05);
+  height: calc(var(--floor) + var(--box) * 0.1);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+  /* fade out at the ends so it melts into the 3D meadow */
+  mask-image:
+    linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent),
+    linear-gradient(0deg, transparent, #000 38%);
+  mask-composite: intersect;
+}
+.hero__grass-g {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hero-grass-sway 4.2s ease-in-out infinite;
+}
+.hero__grass-g--1 { animation-duration: 3.6s; animation-delay: -1.1s; }
+.hero__grass-g--2 { animation-duration: 5s; animation-delay: -2.3s; }
+@keyframes hero-grass-sway {
+  0%, 100% { transform: skewX(-3deg); }
+  50% { transform: skewX(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__grass-g { animation: none; }
 }
 
 .hero__nametag {
   position: relative;
+  z-index: 3;
   margin-top: -22px;
   padding: 2px 14px;
   background: var(--emerald);
@@ -391,7 +452,7 @@
   left: calc(100% - 10px);
   top: 26%;
   /* whatever fits between Rosy and the right edge of the screen, up to 360px */
-  width: clamp(220px, calc((100vw - 304px) / 2 - 190px), 360px);
+  width: clamp(220px, calc((100vw - 304px) / 2 - 190px + var(--hero-shift)), 360px);
 }
 .hero__speech .speech__text {
   max-height: 210px;
@@ -405,7 +466,7 @@
   position: absolute;
   right: calc(100% - 10px);
   top: 46%;
-  width: clamp(200px, calc((100vw - 304px) / 2 - 200px), 320px);
+  width: clamp(200px, calc((100vw - 304px) / 2 - 200px - var(--hero-shift)), 320px);
 }
 
 .reply {
