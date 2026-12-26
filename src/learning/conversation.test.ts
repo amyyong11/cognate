@@ -126,6 +126,13 @@ describe('probe rotation', () => {
     expect(nextProbeType({ lastProbeType: 'define', whyHowUsed: false, probeOffset: 0 })).toBe('whyHow');
   });
 
+  it('recall cards only ask what the student means or which of two it is, never examples or what-ifs', () => {
+    for (let seed = 0; seed < 5; seed++) {
+      const seq = probeSequence(initialConversation(seed, 'recall'), 8);
+      expect(new Set(seq)).toEqual(new Set(['define', 'contrast']));
+    }
+  });
+
   it('a new card starts fresh', () => {
     const s = initialConversation(4);
     expect(s).toMatchObject({ probesUsed: 0, lastProbeType: null, whyHowUsed: false, teachBackDone: false, probeOffset: 4 });

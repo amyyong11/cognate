@@ -6,6 +6,9 @@ const firstSentence = (s: string) => s.split(/(?<=[.!?])\s+/)[0] ?? s;
 const restOf = (s: string) => s.split(/(?<=[.!?])\s+/).slice(1).join(' ') || s;
 const kps = (...pairs: [string, string][]): KeyPoint[] => pairs.map(([label, detail], i) => ({ id: `kp${i + 1}`, label, detail }));
 
+/** Recall cards are plain definition questions, with no scenario. */
+export const RECALL_ANCHOR = 'No scenario: a plain recall question.';
+
 export function templateCard(slot: Slot, concept: Concept, all: Concept[], id: string): Card {
   const name = slot.level === 'recall' && slot.focus ? slot.focus : concept.name;
   const lname = name.toLowerCase();
@@ -16,11 +19,11 @@ export function templateCard(slot: Slot, concept: Concept, all: Concept[], id: s
     case 'recall':
       return {
         ...base,
-        prompt: `In your own words, what does "${name}" mean?`,
-        goal: `State accurately what ${lname} is, with an example.`,
-        anchor: `Rosy's friend Juniper keeps hearing the words "${name}" in class and has no idea what they mean.`,
-        keyPoints: kps(['what it is', firstSentence(concept.summary)], ['an example of it', `A concrete, accurate everyday example of ${lname}.`]),
-        pipOpening: `Juniper keeps hearing "${name}" in class and doesn't know what it means. What is it?`,
+        prompt: `What is ${name}?`,
+        goal: `State accurately what ${lname} is.`,
+        anchor: RECALL_ANCHOR,
+        keyPoints: kps(['what it is', firstSentence(concept.summary)], ['what makes it what it is', restOf(concept.summary) || concept.summary]),
+        pipOpening: `What is ${name}?`,
       };
     case 'explain':
       return {

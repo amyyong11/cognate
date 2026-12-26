@@ -202,6 +202,7 @@ Rules for every line:
 - At most ONE question in the whole message.
 - Always respond to what the student actually said first. If they ask Rosy something ("What do you think?", "Can you guess?", "Does that make sense?"), answer it honestly as a learner: use only what they've taught you, make a simple guess and say it's a guess, or say you don't know yet. Then carry out the given MOVE.
 - The student has only seen the card's question (your opening line), not the anchor. The first time you bring up the anchor, introduce it in a few words (e.g. "Like Kai's shop app, where every search checks all 50,000 products one by one?").
+- On a RECALL card there is no scenario: keep the talk on what the concept is. Never ask for an example, a scenario or a what-if, and never invent a character or situation.
 - Stay inside the card's concept and anchor. Never introduce new facts, terms or concepts the student hasn't mentioned. Never give the answer or hint at it, even if asked directly; ask the student to teach you instead.
 - Build on the student's own words where you can ("You said it felt familiar, so…").
 - Never say "correct", "right", "wrong", "good job" or anything that grades the student.
@@ -216,7 +217,9 @@ export function replyUserPrompt(req: ReplyRequest): string {
   return [
     `Concept: ${req.card.conceptName}`,
     `Card question: ${req.card.prompt}`,
-    `Anchor: ${req.card.anchor}`,
+    req.card.level === 'recall'
+      ? 'Card level: RECALL (a plain question about what the concept is; there is no scenario, so wherever the MOVE mentions the anchor, use the card question instead)'
+      : `Anchor: ${req.card.anchor}`,
     `MOVE: ${instruction}`,
     m.kind === 'echo' ? `The student's wrong idea: ${m.misconception}` : '',
     req.targetKeyPoint ? `Target point (student-facing label; never answer it yourself): ${req.targetKeyPoint.label}` : '',
@@ -243,14 +246,14 @@ export const HAND_SYSTEM = `You write the cards for Cognate, an app where a stud
 For each slot write:
 - "prompt": the question on the card, at most 20 words. Rosy asks it out loud to open the conversation, so write it as a question Rosy can ask the student (e.g. "What is an algorithm?"), never an instruction like "Explain to Rosy…". Include the anchor's key detail when it makes the question clearer.
 - "goal": one sentence: what a good explanation achieves (hidden from the student; used for grading).
-- "anchor": ONE concrete scenario, example, object or character the whole conversation is about, in 1–2 sentences. Every card has one, even recall cards (e.g. a named friend in a specific everyday situation). The prompt and every key point must be answerable in terms of the anchor.
+- "anchor": ONE concrete scenario, example, object or character the whole conversation is about, in 1–2 sentences. The prompt and every key point must be answerable in terms of the anchor. EXCEPT recall cards: they have no scenario, so their anchor is exactly "No scenario: a plain recall question." 
 - "keyPoints": 2–4 specific, checkable things a good explanation must include, with ids "kp1", "kp2", …:
     - "label": short and student-facing (under 8 words), naming WHAT to address without giving the answer away (e.g. "what Kai should do instead", not "sort, then binary search").
     - "detail": the actual content a good answer states (hidden; used only for grading). Accurate to the concept summary.
 - "pipOpening": Rosy's curious, in-character opening line that introduces the anchor (1–2 short sentences, simple words, like a young kid; Rosy knows nothing). No emoji. Exactly one question.
 
 Match the slot's level EXACTLY:
-- recall: asks WHAT the concept is.
+- recall: pure recall from the notes, nothing applied. A short, direct question about what the concept (or the slot's focus point) is, says or names, e.g. "What is factor analysis?", "What did Spearman propose?", "What are Thurstone's seven abilities about?". No scenario, no characters, no "imagine…", no examples to work through. Its key points are the facts a correct definition states, with plain labels (e.g. "what it measures", not "what Kai should check").
 - explain: asks WHY or HOW it works.
 - connect: asks how this concept relates to another concept in the topic (name both).
 - apply: gives a fresh, concrete, everyday scenario and asks the student to use the concept on it.

@@ -1,5 +1,5 @@
 // Code, not the LLM, decides Rosy's next move. Pure functions, unit-tested.
-import { PROBE_TYPES, type Evaluation, type KeyPoint, type PipMove, type ProbeType } from '../../shared/types';
+import { PROBE_TYPES, type Evaluation, type KeyPoint, type Level, type PipMove, type ProbeType } from '../../shared/types';
 import { CONVERSATION } from './config';
 
 export interface ConversationState {
@@ -12,16 +12,23 @@ export interface ConversationState {
   studentTurns: number;
   /** Where the probe rotation starts for this card (varies the probe types across cards). */
   probeOffset: number;
+  /** Probe types this card may use (default: all). Recall cards skip the applied ones. */
+  probeTypes?: ProbeType[];
 }
 
-export function initialConversation(seed = 0): ConversationState {
+/** Recall cards are plain definition questions: no examples or what-ifs to work through. */
+export const RECALL_PROBES: ProbeType[] = ['define', 'contrast'];
+
+export function initialConversation(seed = 0, level?: Level): ConversationState {
+  const types = level === 'recall' ? RECALL_PROBES : PROBE_TYPES;
   return {
+    ...(level === 'recall' ? { probeTypes: RECALL_PROBES } : {}),
     probesUsed: 0,
     lastProbeType: null,
     whyHowUsed: false,
     teachBackDone: false,
     studentTurns: 0,
-    probeOffset: Math.abs(Math.trunc(seed)) % PROBE_TYPES.length,
+    probeOffset: Math.abs(Math.trunc(seed)) % types.length,
   };
 }
 
@@ -41,16 +48,19 @@ export interface MoveDecision {
  * Next probe type: rotate through PROBE_TYPES starting after the last one used
  * (or at the card's offset), never the same type twice in a row, why/how at most once.
  */
-export function nextProbeType(state: Pick<ConversationState, 'lastProbeType' | 'whyHowUsed' | 'probeOffset'>): ProbeType {
-  const n = PROBE_TYPES.length;
-  const start = state.lastProbeType ? PROBE_TYPES.indexOf(state.lastProbeType) + 1 : state.probeOffset;
+export function nextProbeType(
+  state: Pick<ConversationState, 'lastProbeType' | 'whyHowUsed' | 'probeOffset' | 'probeTypes'>,
+): ProbeType {
+  const types = state.probeTypes ?? PROBE_TYPES;
+  const n = types.length;
+  const start = state.lastProbeType ? types.indexOf(state.lastProbeType) + 1 : state.probeOffset;
   for (let i = 0; i < n; i++) {
-    const t = PROBE_TYPES[(start + i) % n];
+    const t = types[(start + i) % n];
     if (t === state.lastProbeType) continue;
     if (t === 'whyHow' && state.whyHowUsed) continue;
     return t;
   }
-  return 'example'; // unreachable with ≥ 3 probe types
+  return types[0];
 }
 
 /**

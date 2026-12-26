@@ -55,7 +55,7 @@ export function useChat({
     setCovered([]);
     setThinking(false);
     setEnded(null);
-    conv.current = initialConversation(seedFrom(c.id));
+    conv.current = initialConversation(seedFrom(c.id), c.level);
     best.current = 0;
     misconception.current = openMisconception;
     setLiveScore(0);

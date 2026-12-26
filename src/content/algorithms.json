@@ -69,7 +69,7 @@
       "level": "recall",
       "prompt": "What is an algorithm?",
       "goal": "State what an algorithm is: a finite set of precise steps that turns an input into an output.",
-      "anchor": "Nia wrote sandwich instructions for her little brother, and when a step said \"put peanut butter on the bread\" he set the whole jar on the loaf.",
+      "anchor": "No scenario: a plain recall question.",
       "keyPoints": [
         {
           "id": "kp1",
@@ -87,7 +87,7 @@
           "detail": "It is finite: it finishes after a limited number of steps with a result."
         }
       ],
-      "pipOpening": "Nia's brother followed her sandwich steps and put the whole jar on the bread! People say her steps weren't a good algorithm. What's an algorithm?"
+      "pipOpening": "What is an algorithm?"
     },
     {
       "id": "al-explain-algorithm",
@@ -173,20 +173,20 @@
       "level": "recall",
       "prompt": "What is linear search?",
       "goal": "State what linear search does: check items one by one until the target is found or the list ends.",
-      "anchor": "Omar needs to find his friend's name on a messy, unsorted list of 200 students signed up for the school trip.",
+      "anchor": "No scenario: a plain recall question.",
       "keyPoints": [
         {
           "id": "kp1",
-          "label": "how Omar checks the list",
-          "detail": "Look at each name one at a time, in order from the start."
+          "label": "how it checks the list",
+          "detail": "Look at each item one at a time, in order from the start."
         },
         {
           "id": "kp2",
-          "label": "when Omar can stop",
-          "detail": "When he finds the name, or after checking every name without finding it."
+          "label": "when it stops",
+          "detail": "When it finds the item, or after checking every item without finding it."
         }
       ],
-      "pipOpening": "Omar has a messy list of 200 names and has to find his friend on it. How would he do that?"
+      "pipOpening": "What is linear search?"
     },
     {
       "id": "al-explain-linear",
@@ -272,7 +272,7 @@
       "level": "recall",
       "prompt": "What does it mean to sort a list?",
       "goal": "State what sorting does: rearrange the same items into order by a chosen rule.",
-      "anchor": "Coach Diaz has 15 swim times scribbled in a random order and wants them from fastest to slowest.",
+      "anchor": "No scenario: a plain recall question.",
       "keyPoints": [
         {
           "id": "kp1",
@@ -290,7 +290,7 @@
           "detail": "The items themselves: they are only rearranged, nothing is added or lost."
         }
       ],
-      "pipOpening": "Coach Diaz has 15 swim times in a messy jumble and wants to sort them. What does sorting actually do to the list?"
+      "pipOpening": "What does it mean to sort a list?"
     },
     {
       "id": "al-explain-sorting",
@@ -376,7 +376,7 @@
       "level": "recall",
       "prompt": "What steps does binary search follow?",
       "goal": "State the steps of binary search: check the middle, keep the half that can hold the target, repeat; it needs sorted data.",
-      "anchor": "Ben is looking up the word \"otter\" in a paper dictionary.",
+      "anchor": "No scenario: a plain recall question.",
       "keyPoints": [
         {
           "id": "kp1",
@@ -399,7 +399,7 @@
           "detail": "The list must be sorted."
         }
       ],
-      "pipOpening": "Ben opens his dictionary right in the middle to find \"otter\". Why the middle? What does he do next?"
+      "pipOpening": "What steps does binary search follow?"
     },
     {
       "id": "al-explain-binary",
@@ -485,7 +485,7 @@
       "level": "recall",
       "prompt": "What does Big-O notation describe?",
       "goal": "State what Big-O describes: how an algorithm's work grows with the input, not its exact running time.",
-      "anchor": "Tom says his program \"is O(n)\", and Rosy thinks that means it takes n seconds.",
+      "anchor": "No scenario: a plain recall question.",
       "keyPoints": [
         {
           "id": "kp1",
@@ -503,7 +503,7 @@
           "detail": "O(n): work grows in step with the input, like linear search; O(log n): it grows very slowly, like binary search."
         }
       ],
-      "pipOpening": "Tom says his program \"is O(n)\". Does that mean it takes n seconds? What is Big-O telling me?"
+      "pipOpening": "What does Big-O notation describe?"
     },
     {
       "id": "al-explain-bigo",

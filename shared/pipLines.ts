@@ -14,12 +14,13 @@ function anchorName(anchor: string): string {
 }
 
 export function templatePipLine(req: Pick<ReplyRequest, 'move' | 'card' | 'targetKeyPoint' | 'coveredLabels' | 'missingLabels'>): string {
-  const who = anchorName(req.card.anchor);
+  // Recall cards have no scenario, so there's no one to name.
+  const who = req.card.level === 'recall' ? 'that' : anchorName(req.card.anchor);
   const target = req.targetKeyPoint ? lc(req.targetKeyPoint.label) : 'that part';
   const m = req.move;
   switch (m.kind) {
     case 'steer':
-      return `Ooh, fun! But I keep thinking about ${who === 'that' ? 'our example' : who}. What about ${target}?`;
+      return `Ooh, fun! But I keep thinking about ${who === 'that' ? 'our question' : who}. What about ${target}?`;
     case 'echo':
       return `Oh! So because ${lc(m.misconception)}, that's what happened with ${who === 'that' ? 'it' : who}?`;
     case 'probe':
