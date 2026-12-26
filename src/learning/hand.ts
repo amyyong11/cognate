@@ -1,5 +1,5 @@
 // Turn scheduler slots into a hand of cards: AI-written where possible, templates otherwise.
-import type { Card, HandRequest, LearnerConceptSummary, Slot, Topic, TopicProgress } from '../../shared/types';
+import type { Card, Concept, HandRequest, LearnerConceptSummary, Slot, Topic, TopicProgress } from '../../shared/types';
 import { LEVELS } from '../../shared/types';
 import { isSampleTopic, writeHand } from '../api/client';
 import { newConceptMemory } from './levels';
@@ -54,15 +54,26 @@ async function writeCards(
     /** Concepts the writer sees: by default only those in each batch. */
     concepts?: 'batch' | 'all';
     batchSize?: number;
+    /** One request per concept (split at the server's limit), instead of fixed-size batches. */
+    byConcept?: boolean;
     /** Called as each batch of cards is ready, in any order. */
     onBatch?: (cards: Card[]) => void;
   } = {},
 ): Promise<Card[]> {
-  const { concepts = 'batch', batchSize = MAX_SLOTS_PER_REQUEST, onBatch } = opts;
+  const { concepts = 'batch', batchSize = MAX_SLOTS_PER_REQUEST, byConcept = false, onBatch } = opts;
   const stamp = newStamp();
   const fromNotes = !!(topic.sourceText || topic.sourceFileName);
   const batches: { start: number; slots: Slot[] }[] = [];
-  for (let i = 0; i < slots.length; i += batchSize) batches.push({ start: i, slots: slots.slice(i, i + batchSize) });
+  for (let i = 0; i < slots.length; ) {
+    let end = Math.min(i + (byConcept ? MAX_SLOTS_PER_REQUEST : batchSize), slots.length);
+    if (byConcept) {
+      const id = slots[i].conceptId;
+      end = i;
+      while (end < slots.length && slots[end].conceptId === id && end - i < MAX_SLOTS_PER_REQUEST) end++;
+    }
+    batches.push({ start: i, slots: slots.slice(i, end) });
+    i = end;
+  }
 
   const done = await Promise.all(
     batches.map(async ({ start, slots: batch }) => {
@@ -89,15 +100,26 @@ async function writeCards(
   return done.flat();
 }
 
+/** An idea's deck slots: one recall card per point from the notes (or one for the idea), then one per other level. */
+function deckSlots(c: Concept, reason: string): Slot[] {
+  return LEVELS.flatMap((level): Slot[] =>
+    level === 'recall' && c.points?.length
+      ? c.points.map((focus) => ({ conceptId: c.id, level, kind: 'learn', reason, focus }))
+      : [{ conceptId: c.id, level, kind: 'learn', reason }],
+  );
+}
+
+/** How many cards buildDeck writes for a topic. */
+export const deckSize = (topic: Topic) => topic.concepts.reduce((n, c) => n + deckSlots(c, '').length, 0);
+
 /**
- * Every card for a topic made from notes: each idea at each level, in teaching order.
- * One request per idea, all at once, so each idea's cards arrive as soon as they're written.
+ * Every card for a topic made from notes: each point of each idea, then each idea at the
+ * other levels, in teaching order. One request per idea, all at once, so each idea's cards
+ * arrive as soon as they're written.
  */
 export function buildDeck(topic: Topic, onBatch?: (cards: Card[]) => void): Promise<Card[]> {
-  const slots: Slot[] = topic.concepts.flatMap((c) =>
-    LEVELS.map((level) => ({ conceptId: c.id, level, kind: 'learn' as const, reason: 'From your notes' })),
-  );
-  return writeCards(topic, slots, [], { concepts: 'all', batchSize: LEVELS.length, onBatch });
+  const slots = topic.concepts.flatMap((c) => deckSlots(c, 'From your notes'));
+  return writeCards(topic, slots, [], { concepts: 'all', byConcept: true, onBatch });
 }
 
 /** The four cards (one per level) for one idea the student added on the review screen. */

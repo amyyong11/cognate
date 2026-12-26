@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import type { Card as CardData, Concept, KeyPoint, Level, Topic } from '../../shared/types';
 import { LEVELS } from '../../shared/types';
 import { LEVEL_META } from '../learning/config';
-import { buildDeck, buildIdeaCards } from '../learning/hand';
+import { buildDeck, buildIdeaCards, deckSize } from '../learning/hand';
 import { CardBack, CardFront } from './Card';
 import { PencilIcon, PlusIcon, SearchIcon } from './icons';
 
@@ -24,7 +24,7 @@ function deckFor(topic: Topic): DeckJob {
     decks.set(topic, (job = { cards: topic.deck, total: topic.deck.length, done: true, listeners: new Set() }));
   }
   if (!job) {
-    const j: DeckJob = { cards: [], total: topic.concepts.length * LEVELS.length, done: false, listeners: new Set() };
+    const j: DeckJob = { cards: [], total: deckSize(topic), done: false, listeners: new Set() };
     const tell = () => j.listeners.forEach((l) => l(j.cards, j.done));
     buildDeck(topic, (batch) => {
       j.cards = [...j.cards, ...batch];
@@ -87,6 +87,7 @@ export function ConceptReview({
   onBack,
   onStart,
   mode = 'new',
+  onTitleChange,
 }: {
   draft: Topic;
   sourceLabel: string;
@@ -94,6 +95,8 @@ export function ConceptReview({
   onStart: (topic: Topic) => void;
   /** 'edit': the cards of a topic already being taught (the nav bar's Cards list), saved in place. */
   mode?: 'new' | 'edit';
+  /** Called as the student edits the deck name, so the nav bar can show it. */
+  onTitleChange?: (title: string) => void;
 }) {
   const [title, setTitle] = useState(topic.title);
   /** The AI's ideas plus any the student added. */
@@ -106,7 +109,7 @@ export function ConceptReview({
   const [cards, setCards] = useState<CardData[]>(() => deckFor(topic).cards);
   const [ready, setReady] = useState(() => deckFor(topic).done);
   const deck = ready ? cards : null;
-  const total = topic.concepts.length * LEVELS.length;
+  const total = deckSize(topic);
   const [editing, setEditing] = useState<{ card: CardData; draft: Draft; isNew?: boolean } | null>(null);
   const [edited, setEdited] = useState<Set<string>>(() => new Set());
   /** Cards the student deleted, so a late batch doesn't bring them back. */
@@ -274,7 +277,10 @@ export function ConceptReview({
             className="review__name-input"
             value={title}
             maxLength={120}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              onTitleChange?.(e.target.value.trim() || topic.title);
+            }}
           />
           <PencilIcon className="review__name-pencil" />
         </span>

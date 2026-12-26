@@ -43,6 +43,8 @@ export default function App() {
   const [pickerOpen, setPickerOpen] = useState(true); // the app opens on the start page
   const [statsOpen, setStatsOpen] = useState(false); // the topic stats page
   const [cardsListOpen, setCardsListOpen] = useState(false); // the topic's cards, to see and edit
+  /** While making a new topic: its name once the notes are read, shown in the nav bar. */
+  const [draftTitle, setDraftTitle] = useState<string | null>(null);
 
   // Re-render once a minute so review times ("in 3 h", "Now") stay current.
   const [, setTick] = useState(0);
@@ -285,9 +287,9 @@ export default function App() {
 
   const header = (
     <Header
-      currentTitle={topic?.title ?? 'Choose a topic'}
+      currentTitle={pickerOpen ? (draftTitle ?? 'New topic') : (topic?.title ?? 'Choose a topic')}
       topics={topicsMenu}
-      activeTopicId={save.activeTopicId}
+      activeTopicId={pickerOpen ? null : save.activeTopicId}
       onSelectTopic={(id) => {
         setPickerOpen(false);
         setStatsOpen(false);
@@ -337,7 +339,7 @@ export default function App() {
           <Backdrop followPointer={false} />
         </div>
         {header}
-        <TopicPicker onCreated={createTopic} />
+        <TopicPicker onCreated={createTopic} onDraftTitle={setDraftTitle} />
       </div>
     );
   }

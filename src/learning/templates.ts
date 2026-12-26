@@ -7,7 +7,7 @@ const restOf = (s: string) => s.split(/(?<=[.!?])\s+/).slice(1).join(' ') || s;
 const kps = (...pairs: [string, string][]): KeyPoint[] => pairs.map(([label, detail], i) => ({ id: `kp${i + 1}`, label, detail }));
 
 export function templateCard(slot: Slot, concept: Concept, all: Concept[], id: string): Card {
-  const name = concept.name;
+  const name = slot.level === 'recall' && slot.focus ? slot.focus : concept.name;
   const lname = name.toLowerCase();
   const other = all.find((c) => concept.prerequisites.includes(c.id)) ?? all.find((c) => c.id !== concept.id) ?? concept;
   const base = { id, conceptId: concept.id, level: slot.level, kind: slot.kind, source: 'template' as const, reason: slot.reason };

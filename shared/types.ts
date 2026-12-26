@@ -25,6 +25,11 @@ export interface Concept {
    */
   sourcePassages?: string[];
   sourceNote?: string; // where the material disagrees with established knowledge
+  /**
+   * The named points this idea's section of the notes covers (e.g. "Spearman's g and s",
+   * "Factor analysis"). Each gets its own recall card in the deck.
+   */
+  points?: string[];
 }
 
 export interface Topic {
@@ -86,6 +91,7 @@ export interface Slot {
   kind: SlotKind;
   reason: string; // human-readable, shown in the debug panel
   cardId?: string; // retry: the card to ask again (a key of TopicProgress.practice)
+  focus?: string; // one of the concept's points: the card asks about that point only
 }
 
 /** A specific, checkable thing a good explanation must include. */

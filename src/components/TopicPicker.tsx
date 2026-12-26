@@ -39,7 +39,16 @@ type Feedback =
   | { kind: 'error'; reason: string }
   | null;
 
-export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic) => void; onCancel?: () => void }) {
+export function TopicPicker({
+  onCreated,
+  onCancel,
+  onDraftTitle,
+}: {
+  onCreated: (topic: Topic) => void;
+  onCancel?: () => void;
+  /** The new topic's name once the notes are read (null before then), for the nav bar. */
+  onDraftTitle?: (title: string | null) => void;
+}) {
   const [notes, setNotes] = useState('');
   const [notesTitle, setNotesTitle] = useState('');
   const [level, setLevel] = useState<StudentLevel>('university');
@@ -51,6 +60,11 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
   const [attached, setAttached] = useState<{ source: SourceFile; size: number } | null>(null);
   /** The ideas the AI found in the notes, shown for review and editing before teaching. */
   const [review, setReview] = useState<{ topic: Topic; label: string } | null>(null);
+  const reviewTitle = review?.topic.title ?? null;
+  useEffect(() => {
+    onDraftTitle?.(reviewTitle);
+  }, [reviewTitle, onDraftTitle]);
+  useEffect(() => () => onDraftTitle?.(null), [onDraftTitle]);
   const pipRef = useRef<PipHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -138,6 +152,7 @@ export function TopicPicker({ onCreated, onCancel }: { onCreated: (topic: Topic)
           sourceLabel={review.label}
           onBack={() => setReview(null)}
           onStart={(t) => onCreated({ ...t, id: makeTopicId(t.title) })}
+          onTitleChange={onDraftTitle}
         />
       ) : loadingFor ? (
         <ReadingProgress

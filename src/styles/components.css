@@ -1583,15 +1583,13 @@
   color: var(--text-2);
 }
 
-.reading__spinner {
-  width: 56px;
-  height: 56px;
-  margin-top: 6px;
-  border-radius: 50%;
-  border: 6px solid var(--cream-row-border);
-  border-top-color: var(--emerald);
-  border-right-color: var(--gold);
-  animation: spin 0.9s linear infinite;
+.reading .reading__bar {
+  flex: none; /* the shared bar rule stretches along a row; here the panel is a column */
+  width: min(340px, 100%);
+  margin-top: 8px;
+}
+.reading__bar span {
+  transition: width 0.3s linear;
 }
 
 .reading__status {
@@ -1656,9 +1654,6 @@
 @media (prefers-reduced-motion: reduce) {
   .reading__status {
     animation: none;
-  }
-  .reading__spinner {
-    animation-duration: 2.4s; /* slower, but still turning so it's clear something is happening */
   }
 }
 

@@ -19,6 +19,10 @@ import type {
 import { LEVELS, PROBE_TYPES } from '../shared/types';
 
 export const MAX_SOURCE_CHARS = 30000;
+/** Most ideas one topic can have: notes are broken into every topic they cover, up to this. */
+export const MAX_CONCEPTS = 20;
+/** Most named points per idea: each becomes a recall card, and an idea's cards fit one /api/hand request (8). */
+export const MAX_POINTS = 5;
 /** An attached PDF, base64: the client caps files at 20 MB, which is ~26.7M characters. */
 export const MAX_PDF_BASE64_CHARS = 28_000_000;
 /** An attached text document (from .docx, .txt or .md). Matches the client's cap. */
@@ -184,7 +188,7 @@ export function parseTopicResponse(text: string): TopicResponse | null {
 
   const seen = new Set<string>();
   const concepts: Concept[] = [];
-  for (const c of raw.concepts.slice(0, 8) as Record<string, unknown>[]) {
+  for (const c of raw.concepts.slice(0, MAX_CONCEPTS) as Record<string, unknown>[]) {
     if (!isStr(c?.name, 80) || !isStr(c?.summary, 1200) || !c.name.trim() || !c.summary.trim()) continue;
     let id = kebab(isStr(c.id, 80) && c.id ? c.id : c.name);
     while (seen.has(id)) id += '-2';
@@ -199,6 +203,7 @@ export function parseTopicResponse(text: string): TopicResponse | null {
       sourceExcerpts: strList(c.sourceExcerpts, 3, 240),
       sourcePassages: strList(c.sourcePassages, 3, 1500),
       ...(note ? { sourceNote: note } : {}),
+      ...(strList(c.points, MAX_POINTS, 120).length ? { points: strList(c.points, MAX_POINTS, 120) } : {}),
     });
   }
   if (concepts.length < 3) return null;
@@ -216,9 +221,11 @@ export function parseTopicResponse(text: string): TopicResponse | null {
 export function parseHandRequest(body: unknown): HandRequest | null {
   const b = body as Partial<HandRequest> | null;
   if (!b?.topic || !isStr(b.topic.title, 200) || !Array.isArray(b.concepts) || !Array.isArray(b.slots)) return null;
-  if (b.slots.length < 1 || b.slots.length > 8 || b.concepts.length > 12) return null;
+  if (b.slots.length < 1 || b.slots.length > 8 || b.concepts.length > MAX_CONCEPTS) return null;
   const ids = new Set(b.concepts.map((c) => c?.id));
-  const slotsOk = b.slots.every((s) => ids.has(s?.conceptId) && LEVELS.includes(s.level) && SLOT_KINDS.includes(s.kind));
+  const slotsOk = b.slots.every(
+    (s) => ids.has(s?.conceptId) && LEVELS.includes(s.level) && SLOT_KINDS.includes(s.kind) && (s.focus === undefined || isStr(s.focus, 120)),
+  );
   if (!slotsOk) return null;
   return { ...(b as HandRequest), learner: Array.isArray(b.learner) ? b.learner.slice(0, 12) : [] };
 }

@@ -76,6 +76,7 @@ app.post('/api/topic', async (req, res) => {
         user: topicUserContent(body),
         schema: TOPIC_SCHEMA,
         effort: 'medium',
+        maxTokens: 48000, // up to 20 ideas, each with passages from the notes
       });
       const parsed = parseTopicResponse(text);
       if (parsed) return res.json(parsed);

@@ -12,17 +12,26 @@ const STEPS: { from: number; file: string; notes: string }[] = [
   { from: 75, file: 'Still reading. Big files can take a few minutes…', notes: 'Still reading. Long notes take a little longer…' },
 ];
 
+/** Seconds for the bar to cover about two thirds of the way. ~30 s reaches 85%. */
+const BAR_PACE = 16;
+/** The bar never passes this until the reading is really done. */
+const BAR_CAP = 96;
+
 /**
- * Shown while the AI reads the student's notes: a spinner and what's happening right now.
+ * Shown while the AI reads the student's notes: a progress bar and what's happening right now.
+ * The bar is an estimate on a slowing curve (the server sends no real progress), so it never
+ * looks finished before the cards are ready.
  * The app reads the notes, not Rosy: she only ever learns from what the student teaches her.
  */
 export function ReadingProgress({ name, isFile, onCancel }: { name: string; isFile: boolean; onCancel: () => void }) {
-  const [elapsed, setElapsed] = useState(0);
+  const [ms, setMs] = useState(0);
   useEffect(() => {
     const start = Date.now();
-    const t = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    const t = setInterval(() => setMs(Date.now() - start), 250);
     return () => clearInterval(t);
   }, []);
+  const elapsed = Math.floor(ms / 1000);
+  const percent = Math.round(BAR_CAP * (1 - Math.exp(-ms / 1000 / BAR_PACE)));
 
   const step = [...STEPS].reverse().find((s) => elapsed >= s.from)!;
 
@@ -42,7 +51,16 @@ export function ReadingProgress({ name, isFile, onCancel }: { name: string; isFi
         </div>
       )}
 
-      <div className="reading__spinner" aria-hidden="true" />
+      <div
+        className="deck-progress__bar reading__bar"
+        role="progressbar"
+        aria-label="Making your cards"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </div>
       <p className="reading__status" role="status" key={step.from}>
         {isFile ? step.file : step.notes}
       </p>

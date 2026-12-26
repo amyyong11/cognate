@@ -24,6 +24,7 @@ export const TOPIC_SCHEMA = obj({
       sourceExcerpts: strArr,
       sourcePassages: strArr,
       sourceNote: str,
+      points: strArr,
     }),
   },
 });
