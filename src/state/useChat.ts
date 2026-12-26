@@ -51,7 +51,7 @@ export function useChat({
     session.current += 1;
     setCard(c);
     setConcept(con);
-    setMessages([{ role: 'pip', text: c.pipOpening }]);
+    setMessages([{ role: 'pip', text: c.prompt }]); // Rosy asks the card's question herself
     setCovered([]);
     setThinking(false);
     setEnded(null);

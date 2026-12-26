@@ -989,6 +989,18 @@
 .chat-window .chat::after {
   content: none;
 }
+/* The level tag and Rosy's notebook share one line (the question is in Rosy's bubble). */
+.chat-window .chat {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.chat-window .chat__notes {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0;
+}
 .chat-window .chat__card {
   flex-wrap: nowrap;
   padding: 0 4px;
@@ -1001,9 +1013,6 @@
   flex: none;
   background: var(--lvl);
   color: var(--lvl-ink, #fff);
-}
-.chat-window .chat__prompt {
-  font-size: 1rem;
 }
 .chat-window .chat__card .level-pill {
   padding: 2px 10px;
@@ -1084,12 +1093,6 @@
   background: var(--lvl);
   color: var(--lvl-ink, #fff);
   border-bottom: 3px solid var(--gold);
-}
-
-.chat__prompt {
-  font-family: var(--font-head);
-  font-size: 1.05rem;
-  line-height: 1.25;
 }
 
 .dots {

@@ -138,7 +138,7 @@ export function ConceptReview({
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const ideaHit = (c: Concept) => !q || c.name.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q);
-  const cardHit = (d: CardData) => !q || d.prompt.toLowerCase().includes(q) || d.pipOpening.toLowerCase().includes(q);
+  const cardHit = (d: CardData) => !q || d.prompt.toLowerCase().includes(q);
   const visible = (c: Concept) => ideaHit(c) || cards.some((d) => d.conceptId === c.id && cardHit(d));
   const busy = !ready || writingIdeas.size > 0;
 
@@ -199,7 +199,7 @@ export function ConceptReview({
 
   function save(card: CardData, d: Draft, isNew?: boolean) {
     const prompt = d.prompt.trim();
-    const pipOpening = d.pipOpening.trim() || prompt;
+    const pipOpening = prompt; // Rosy opens by asking the card's question
     const keyPoints = toKeyPoints(d.points, card.keyPoints);
     const pointsChanged = keyPoints.map((k) => k.label).join('|') !== card.keyPoints.map((k) => k.label).join('|');
     const next: CardData = {
@@ -208,8 +208,8 @@ export function ConceptReview({
       prompt,
       pipOpening,
       keyPoints,
-      // A hand-written card's scenario is Rosy's opening; its goal is to cover the points.
-      anchor: card.anchor || pipOpening,
+      // A hand-written card's scenario is its question; its goal is to cover the points.
+      anchor: card.anchor || prompt,
       goal: !card.goal || pointsChanged ? `Explain: ${keyPoints.map((k) => k.label).join('; ')}.` : card.goal,
     };
     if (isNew) setCards((cs) => [...cs, next]);
@@ -532,18 +532,6 @@ function CardEditor({
             maxLength={200}
             value={draft.prompt}
             onChange={(e) => onChange({ ...draft, prompt: e.target.value })}
-          />
-          <label className="idea__label" htmlFor="ce-opening">
-            Rosy's first question {isNew && <span className="muted">(optional)</span>}
-          </label>
-          <textarea
-            id="ce-opening"
-            className="field idea__area"
-            rows={isNew ? 2 : 3}
-            maxLength={400}
-            placeholder={isNew ? 'e.g. "My friend says plants eat soil. Is that true?"' : undefined}
-            value={draft.pipOpening}
-            onChange={(e) => onChange({ ...draft, pipOpening: e.target.value })}
           />
           <label className="idea__label" htmlFor="ce-points">
             A good explanation covers… <span className="muted">(one per line, up to {MAX_POINTS}; Rosy checks for these)</span>

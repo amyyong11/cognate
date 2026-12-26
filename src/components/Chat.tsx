@@ -4,8 +4,9 @@ import { LEVEL_META, levelVars } from '../learning/config';
 import type { ChatEnd } from '../state/useChat';
 import { CheckIcon, ClockIcon, SendIcon } from './icons';
 
-/** The card being taught and Rosy's notebook, as one slim strip across the top of the
- * chat window. The conversation itself is spoken in the meadow (bubbles beside Rosy). */
+/** The card's level and Rosy's notebook, as one slim strip across the top of the chat
+ * window. The conversation itself, the card's question included, is spoken in the meadow
+ * (bubbles beside Rosy). */
 export function ChatPanel({ card, covered }: { card: Card; covered: string[] }) {
   const meta = LEVEL_META[card.level];
   return (
@@ -22,7 +23,6 @@ export function ChatPanel({ card, covered }: { card: Card; covered: string[] }) 
             <ClockIcon size={12} /> Try again
           </span>
         )}
-        <span className="chat__prompt">{card.prompt}</span>
       </div>
       <div className="chat__notes">
         <span className="chat__notes-label">Rosy's notebook:</span>
