@@ -56,6 +56,10 @@ async function post<T>(url: string, body: unknown, timeoutMs = 60000, signal?: A
       signal: ctrl.signal,
     });
     const data = await res.json().catch(() => null);
+    if (res.status === 413 && !data) {
+      // The host refused the upload before it reached the server (Vercel takes about 4.5 MB per request).
+      throw new ApiError('That file is too big to send. Try a smaller file (under about 3 MB), or paste the part you\'re studying.');
+    }
     if (!res.ok) throw new ApiError((data as { error?: string } | null)?.error ?? `Request failed (${res.status})`);
     return data as T;
   } catch (err) {

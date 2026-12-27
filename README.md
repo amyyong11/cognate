@@ -72,6 +72,10 @@ npm run build      # production build
 npm run models     # re-bake Rosy's 3D models from models-src/
 ```
 
+### Deploying to Vercel
+
+`vercel.json` builds the web app and runs the API server (`api/index.ts`) as a Vercel Function. In the Vercel project's **Settings → Environment Variables**, add `ANTHROPIC_API_KEY` and `MOCK_LLM=0` (and `CLAUDE_MODEL` if you use it), then redeploy. Vercel takes about 4.5 MB per request, so uploaded files there need to be under about 3 MB.
+
 ## Project layout
 
 ```

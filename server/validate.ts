@@ -16,7 +16,7 @@ import type {
   TopicRequest,
   TopicResponse,
 } from '../shared/types';
-import { LEVELS, PROBE_TYPES } from '../shared/types';
+import { LEVELS, PROBE_TYPES } from '../shared/types.js';
 
 export const MAX_SOURCE_CHARS = 30000;
 /** Most ideas one topic can have: notes are broken into every topic they cover, up to this. */
